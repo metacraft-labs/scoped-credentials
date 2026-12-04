@@ -14,7 +14,7 @@
 ## refuses the whole credential.
 
 import std/[algorithm, json, options, sets, strutils, tables]
-import ./[grammar, jcs, reasons, registry]
+import ./[grammar, jcs, jsonvalues, reasons, registry]
 
 proc checkAgainstRegistry*(reg: Registry, e: Entry) {.raises: [RefusedError].} =
   ## Refuses `e` unless its service, object type, filter and limits are
@@ -130,6 +130,8 @@ proc parseEntryList*(n: JsonNode): seq[Entry] {.raises: [RefusedError].} =
   ## which is a compact string or a canonical object.
   if n.isNil:
     refuse(rrMalformedEntry, "no entries")
+  if n.isRawNumber:
+    refuse(rrMalformedEntry, "entries are neither a scope claim nor an array")
   case n.kind
   of JString:
     parseScopeClaim(n.getStr)

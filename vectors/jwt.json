@@ -1449,6 +1449,41 @@
         "result": "refused",
         "reason": "malformed_entry"
       }
+    },
+    {
+      "id": "jwt-036",
+      "section": "5",
+      "rationale": "§5 step 4: each act level has a string sub; the JSON number 99999999999999999999, too large for a 64-bit integer, is not one",
+      "mutation": "Read an integer literal outside the 64-bit range as the string of its digits.",
+      "input": {
+        "token": "eyJhbGciOiJSUzI1NiIsInR5cCI6ImF0K2p3dCIsImtpZCI6InNjb3BlZC1jcmVkZW50aWFscy1jb3JwdXMtdGVzdC0xIn0.eyJpc3MiOiJodHRwczovL2lzc3Vlci5jb3JwdXMuaW52YWxpZCIsInN1YiI6InVzZXItMSIsImF1ZCI6WyJodHRwczovL2FwaS5leGFtcGxlLnRlc3QvZ2l0Il0sImlhdCI6MTkwMDAwMDAwMCwibmJmIjoxOTAwMDAwMDAwLCJleHAiOjE5MDAwMDA5MDAsImp0aSI6Imp0aS1jaGlsZC0xIiwicGFyZW50X2p0aSI6Imp0aS1wYXJlbnQtMSIsImFjdCI6eyJzdWIiOjk5OTk5OTk5OTk5OTk5OTk5OTk5fSwiYXV0aG9yaXphdGlvbl9kZXRhaWxzIjpbeyJ0eXBlIjoiaHR0cHM6Ly9tZXRhY3JhZnQtbGFicy5jb20vYXV0aHovZ2l0IiwiYWN0aW9ucyI6WyJyZWFkIl0sIm9iamVjdF90eXBlIjoicmVwbyIsInJlc291cmNlcyI6WyJvcmdfOGYzL2NvbF8yYTkxIl19XX0.fOvNxDtORsZ5GCyHfQ3bmCg6tLcCbg5JI_u2EcT041xOV9m0sAxUYjAKV4q9Mf15DH08iHIW-FrcDDw71__pC_H2fHx1m3t1SNzwnwgvWxO9LdFt54VWB07TRrJyXISH4Wk0eRk-WMWSXIYMZcKlifhkwYtpRcHCNQdSxoOAgcZB5pBF_kGWXRvIH2sIqpG4dFBCUsKvyy0mGAaHZzEV7pg2UBpQhIdVeybwQ43_YaDWj5EPn0p2UV2-Vp8q6Ya5RxjKog2HXmtEajs6K3UrJNf_xRVXdyvAfPDcgsEJ-WYfmCqgQ9CQUe0C28GdLR6d1xxkyjcmHX1clhGlF2pWdg",
+        "now": 1900000300,
+        "verifier": {
+          "issuer": "https://issuer.corpus.invalid",
+          "audience": "https://api.example.test/git",
+          "skew": 60,
+          "max_act_depth": 4,
+          "algorithms": [
+            "RS256"
+          ],
+          "profile": "test",
+          "registry": [
+            "git"
+          ]
+        },
+        "key_set": {
+          "cached": "corpus-set-1",
+          "fetched_at": 1900000000,
+          "cache_period": 3600,
+          "last_refetch_at": null,
+          "refetch_min_interval": 60,
+          "publisher": "corpus-set-1"
+        }
+      },
+      "expected": {
+        "result": "refused",
+        "reason": "malformed_act"
+      }
     }
   ]
 }

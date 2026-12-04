@@ -26,10 +26,10 @@
 
 import
   scoped_credentials/[
-    audit, canonical, coverage, crypto, grammar, jcs, jwks, jwt, limits, reasons,
-    refusal, registry, routes, verifier,
+    audit, canonical, coverage, crypto, grammar, jcs, jsonvalues, jwks, jwt, limits,
+    reasons, refusal, registry, routes, verifier,
   ]
 
 export
-  audit, canonical, coverage, crypto, grammar, jcs, jwks, jwt, limits, reasons, refusal,
-  registry, routes, verifier
+  audit, canonical, coverage, crypto, grammar, jcs, jsonvalues, jwks, jwt, limits,
+  reasons, refusal, registry, routes, verifier

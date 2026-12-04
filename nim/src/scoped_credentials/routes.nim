@@ -23,7 +23,7 @@
 ## and `write` otherwise.
 
 import std/[json, options, sets, strutils, tables]
-import ./[coverage, grammar, reasons, registry]
+import ./[coverage, grammar, jsonvalues, reasons, registry]
 
 type
   ParamLocation* = enum
@@ -138,7 +138,7 @@ proc valuesAt(req: RequestParts, p: ParamRef): seq[string] =
   of plBody:
     if not req.body.isNil and req.body.kind == JObject and req.body.hasKey(p.name):
       let v = req.body[p.name]
-      if v.kind == JString:
+      if v.isJsonString:
         result.add v.getStr
       else:
         # A resource is an identifier string; anything else cannot name one,

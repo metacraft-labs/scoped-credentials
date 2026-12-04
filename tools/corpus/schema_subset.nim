@@ -53,11 +53,28 @@ proc regexFor(store: var SchemaStore, pattern: string): Regex =
     store.regexes[pattern] = compileRegex(pattern)
   store.regexes[pattern]
 
+proc isRawNumber(n: JsonNode): bool =
+  ## Whether `n` is a number literal std/json holds as a `JString`: an
+  ## integer outside the 64-bit range, which `parseJson` keeps as its digits
+  ## in a `JString` flagged (privately) to be written back unquoted. Its kind
+  ## alone would make `99999999999999999999` a string. `$` writes a real
+  ## string quoted and such a number bare. The verifier package has the same
+  ## test (nim/src/scoped_credentials/jsonvalues.nim); this tooling depends on
+  ## the standard library only.
+  if n.kind != JString:
+    return false
+  let s = n.getStr
+  s.len > 0 and s[0] in {'-', '0' .. '9'} and ($n)[0] != '"'
+
 proc jsonEqual*(a, b: JsonNode): bool =
   ## Equality as JSON Schema defines it for `enum`, `const` and `uniqueItems`:
   ## numbers by value (1 equals 1.0), objects regardless of member order.
   if a.kind in {JInt, JFloat} and b.kind in {JInt, JFloat}:
     return a.getFloat == b.getFloat
+  if a.isRawNumber or b.isRawNumber:
+    # A number beyond the 64-bit range equals another such number of the
+    # same spelling, and never a string or a number std/json could hold.
+    return a.isRawNumber and b.isRawNumber and a.getStr == b.getStr
   if a.kind != b.kind:
     return false
   case a.kind
@@ -91,16 +108,17 @@ proc typeMatches(instance: JsonNode, typeName: string): bool =
   of "boolean":
     instance.kind == JBool
   of "string":
-    instance.kind == JString
+    instance.kind == JString and not instance.isRawNumber
   of "array":
     instance.kind == JArray
   of "object":
     instance.kind == JObject
   of "number":
-    instance.kind in {JInt, JFloat}
+    instance.kind in {JInt, JFloat} or instance.isRawNumber
   of "integer":
     instance.kind == JInt or
-      (instance.kind == JFloat and instance.getFloat == floor(instance.getFloat))
+      (instance.kind == JFloat and instance.getFloat == floor(instance.getFloat)) or
+      (instance.isRawNumber and instance.getStr.find({'.', 'e', 'E'}) < 0)
   else:
     false
 
@@ -208,15 +226,29 @@ proc validateAt(
 
   case instance.kind
   of JString:
-    let s = instance.getStr
-    if schema.hasKey("minLength") and s.runeLen < schema["minLength"].getInt:
-      errors.add where & ": shorter than " & $schema["minLength"].getInt
-    if schema.hasKey("maxLength") and s.runeLen > schema["maxLength"].getInt:
-      errors.add where & ": longer than " & $schema["maxLength"].getInt
-    if schema.hasKey("pattern"):
-      let pat = schema["pattern"].getStr
-      if not store.regexFor(pat).search(s):
-        errors.add where & ": " & escapeJson(s) & " does not match /" & pat & "/"
+    if instance.isRawNumber:
+      # A number beyond the 64-bit range: its bounds are compared through
+      # the double it denotes, which orders it correctly against the
+      # schemas' small bounds; the string keywords do not apply to it.
+      try:
+        let v = parseFloat(instance.getStr)
+        if schema.hasKey("minimum") and v < schema["minimum"].getFloat:
+          errors.add where & ": below the minimum " & $schema["minimum"]
+        if schema.hasKey("maximum") and v > schema["maximum"].getFloat:
+          errors.add where & ": above the maximum " & $schema["maximum"]
+      except ValueError:
+        errors.add where & ": " & instance.getStr &
+          " is not a number this validator reads"
+    else:
+      let s = instance.getStr
+      if schema.hasKey("minLength") and s.runeLen < schema["minLength"].getInt:
+        errors.add where & ": shorter than " & $schema["minLength"].getInt
+      if schema.hasKey("maxLength") and s.runeLen > schema["maxLength"].getInt:
+        errors.add where & ": longer than " & $schema["maxLength"].getInt
+      if schema.hasKey("pattern"):
+        let pat = schema["pattern"].getStr
+        if not store.regexFor(pat).search(s):
+          errors.add where & ": " & escapeJson(s) & " does not match /" & pat & "/"
   of JInt, JFloat:
     let v = instance.getFloat
     if schema.hasKey("minimum") and v < schema["minimum"].getFloat:

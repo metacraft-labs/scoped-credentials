@@ -90,6 +90,7 @@ MUTATIONS = {
     "jwt-033": "Report a string that is not a JWS as bad_signature.",
     "jwt-034": "Ignore members the canonical form does not define.",
     "jwt-035": "Drop a malformed compact string from the scope claim and keep the rest.",
+    "jwt-036": "Read an integer literal outside the 64-bit range as the string of its digits.",
 }
 
 
@@ -567,6 +568,17 @@ def build(root: Path) -> tuple[dict, dict, dict]:
             "key-1",
         ),
         refused("malformed_entry"),
+    )
+    add(
+        "5",
+        "§5 step 4: each act level has a string sub; the JSON number 99999999999999999999, too large for a 64-bit integer, is not one",
+        sign(
+            root,
+            header(),
+            base_claims(act={"sub": 99999999999999999999}),
+            "key-1",
+        ),
+        refused("malformed_act"),
     )
     unused = sorted(set(MUTATIONS) - {v["id"] for v in vectors})
     if unused:

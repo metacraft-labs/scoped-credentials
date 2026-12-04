@@ -8,7 +8,7 @@
 ## without `tenant_kind` is refused, never read as the default (§2.8).
 
 import std/[algorithm, json, options, sets, strutils, tables]
-import ./grammar
+import ./[grammar, jsonvalues]
 
 type
   RegistryStage* = enum
@@ -82,7 +82,7 @@ proc uniqueStrings(n: JsonNode, what: string, minItems: int): seq[string] =
   if n.len < minItems:
     structural(what & " has fewer than " & $minItems & " items")
   for v in n:
-    if v.kind != JString:
+    if not v.isJsonString:
       structural(what & " holds a non-string")
     if v.getStr in result:
       structural(what & " repeats " & v.getStr)
@@ -137,10 +137,10 @@ proc parseRegistryEntry*(n: JsonNode): RegistryEntry {.raises: [RegistryError].}
       "authorization_details_types_supported", "object_types",
     ]
     requireMembers(n, "the registry entry", members, members)
-    if n["service"].kind != JString or not n["service"].getStr.isServiceName:
+    if not n["service"].isJsonString or not n["service"].getStr.isServiceName:
       structural("service is not a lower-case name")
     result.service = n["service"].getStr
-    if n["tenant_kind"].kind != JString or not n["tenant_kind"].getStr.isTenantKind:
+    if not n["tenant_kind"].isJsonString or not n["tenant_kind"].getStr.isTenantKind:
       structural("tenant_kind is not a lower-case hyphenated name")
     result.tenantKind = n["tenant_kind"].getStr
     for a in uniqueStrings(n["audiences"], "audiences", 1):

@@ -15,7 +15,7 @@
 ## restriction (§2.2).
 
 import std/[algorithm, json, options, sets, strutils]
-import ./[mutants, reasons]
+import ./[jsonvalues, mutants, reasons]
 
 const TypePrefix* = "https://metacraft-labs.com/authz/"
   ## Every entry's `type` is this prefix followed by its service name (§2.2).
@@ -336,7 +336,7 @@ proc requireUniqueStrings(n: JsonNode, what: string): seq[string] =
   if n.len == 0:
     refuse(rrMalformedEntry, what & " is empty; an empty restriction is malformed")
   for v in n:
-    if v.kind != JString:
+    if not v.isJsonString:
       refuse(rrMalformedEntry, what & " holds a non-string")
     if v.getStr in result:
       refuse(rrMalformedEntry, what & " repeats " & v.getStr)
@@ -362,11 +362,11 @@ proc parseAmount*(n: JsonNode, what: string): Amount {.raises: [RefusedError].} 
       if not n.hasKey(k):
         refuse(rrMalformedEntry, what & " lacks " & k)
     result.value = requireInt(n["value"], what & ".value", 0)
-    if n["unit"].kind != JString or not n["unit"].getStr.isName:
+    if not n["unit"].isJsonString or not n["unit"].getStr.isName:
       refuse(rrMalformedEntry, what & ".unit is not a lower-case name")
     result.unit = n["unit"].getStr
     let cur = n["currency"]
-    if cur.kind != JString or cur.getStr.len != 3 or
+    if not cur.isJsonString or cur.getStr.len != 3 or
         not cur.getStr.allCharsInSet({'a' .. 'z'}):
       refuse(rrMalformedEntry, what & ".currency is not a lower-case ISO 4217 code")
     result.currency = cur.getStr
@@ -419,7 +419,7 @@ proc parseCanonical*(n: JsonNode): Entry {.raises: [RefusedError].} =
     for k in n.keys:
       if k notin KnownMembers and not mutant("coverage-038"):
         refuse(rrUnknownMember, "an entry carries an unknown member " & k)
-    if not n.hasKey("type") or n["type"].kind != JString:
+    if not n.hasKey("type") or not n["type"].isJsonString:
       refuse(rrMalformedEntry, "an entry has no string type")
     let t = n["type"].getStr
     if not t.startsWith(TypePrefix) or not t[TypePrefix.len .. ^1].isServiceName:
@@ -437,7 +437,7 @@ proc parseCanonical*(n: JsonNode): Entry {.raises: [RefusedError].} =
       result.actions.incl act.get
     if n.hasKey("object_type"):
       let ot = n["object_type"]
-      if ot.kind != JString or not ot.getStr.isObjectType:
+      if not ot.isJsonString or not ot.getStr.isObjectType:
         refuse(rrMalformedEntry, "object_type is not dotted lower-case names")
       result.objectType = ot.getStr
     if n.hasKey("resources"):
@@ -472,7 +472,7 @@ proc parseCanonical*(n: JsonNode): Entry {.raises: [RefusedError].} =
 
 proc parseEntry*(n: JsonNode): Entry {.raises: [RefusedError].} =
   ## A JSON string is a compact form, an object a canonical one.
-  if not n.isNil and n.kind == JString:
+  if n.isJsonString:
     parseCompact(n.getStr)
   else:
     parseCanonical(n)

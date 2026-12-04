@@ -105,6 +105,28 @@ suite "verifier":
     check r.refusal.code == "malformed_token"
     check v.validate(corpusToken(c) & "x").refusal.code == "malformed_token"
 
+  test "test_key_published_for_another_algorithm_is_unknown":
+    # A key whose `alg` names another algorithm (RFC 7517 §4.4) is not the
+    # key of a token signed under this one, even when the token's signature
+    # verifies with it: the token is refused as unknown_key. The corpus's jwt
+    # suite does not state this (it is the library's key matching), so this
+    # test is what fails if the check is dropped.
+    let token = corpusToken(baseClaims(T0, entries))
+    for (alg, reason) in [
+      ("RS384", "unknown_key"),
+      ("ES256", "unknown_key"),
+      ("", "valid"),
+      ("RS256", "valid"),
+    ]:
+      var set = parseJson(corpusKeySet("corpus-set-1"))
+      set["keys"][0].delete("alg")
+      if alg.len > 0:
+        set["keys"][0]["alg"] = %alg
+      let w = newTestVerifier()
+      w.keyCache.seed(parseKeySet($set), T0)
+      let r = w.validate(token)
+      check (if r.ok: "valid" else: r.refusal.code) == reason
+
   test "test_authorization_header":
     let token = corpusToken(baseClaims(T0, entries))
     check v.validateAuthorization("Bearer " & token).ok

@@ -20,6 +20,7 @@
 ## Unicode code points, which an invalid byte sequence does not denote).
 
 import std/[algorithm, json, math, strutils, unicode]
+import ./jsonvalues
 
 type JcsError* = object of ValueError
   ## The value cannot be canonicalized: invalid UTF-8, or a number that is
@@ -143,7 +144,20 @@ proc addCanonical(o: var string, n: JsonNode) =
   of JFloat:
     o.add esNumber(n.getFloat)
   of JString:
-    o.addString(n.getStr)
+    if n.isRawNumber:
+      # A number literal std/json could not hold as an int64 or a float
+      # (jsonvalues.nim). RFC 8785 §3.2.2.3 serializes every number as the
+      # IEEE 754 double it denotes, so it is written as one, never quoted:
+      # quoting it would make `99999999999999999999` and
+      # `"99999999999999999999"` canonicalize alike.
+      let x =
+        try:
+          parseFloat(n.getStr)
+        except ValueError:
+          raise newException(JcsError, "a number literal is not a double: " & n.getStr)
+      o.add esNumber(x)
+    else:
+      o.addString(n.getStr)
   of JArray:
     o.add '['
     var first = true

@@ -888,6 +888,71 @@
         "valid": false,
         "refused_by": "schema"
       }
+    },
+    {
+      "id": "registry-019",
+      "section": "2.8",
+      "rationale": "§2.8: an audience is a string; the JSON number 99999999999999999999, too large for a 64-bit integer, is not one, and the entry does not validate",
+      "mutation": "Read an integer literal outside the 64-bit range as the string of its digits.",
+      "input": {
+        "entry": {
+          "service": "git",
+          "tenant_kind": "organization",
+          "audiences": [
+            99999999999999999999
+          ],
+          "locations": [
+            "https://api.example.test/git/"
+          ],
+          "authorization_details_types_supported": [
+            "https://metacraft-labs.com/authz/git"
+          ],
+          "object_types": {
+            "repo": {
+              "segments": [
+                "repository"
+              ],
+              "actions": [
+                "admin",
+                "create",
+                "delete",
+                "read",
+                "update"
+              ],
+              "limits": [
+                "max_requests"
+              ]
+            },
+            "issue": {
+              "segments": [
+                "repository",
+                "issue"
+              ],
+              "actions": [
+                "create",
+                "delete",
+                "read",
+                "update"
+              ]
+            },
+            "repo_mirror": {
+              "segments": [
+                "mirror"
+              ],
+              "actions": [
+                "create",
+                "delete",
+                "read",
+                "update"
+              ]
+            }
+          }
+        }
+      },
+      "expected": {
+        "valid": false,
+        "refused_by": "schema"
+      }
     }
   ]
 }

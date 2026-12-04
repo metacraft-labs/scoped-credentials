@@ -1,5 +1,5 @@
 {
-  "corpus_version": "0.1.1",
+  "corpus_version": "0.2.0",
   "suites": {
     "grammar": {
       "file": "grammar.json",
@@ -7,7 +7,7 @@
     },
     "canonical": {
       "file": "canonical.json",
-      "count": 20
+      "count": 22
     },
     "implication": {
       "file": "implication.json",
@@ -35,7 +35,7 @@
     },
     "jwt": {
       "file": "jwt.json",
-      "count": 35
+      "count": 36
     },
     "challenge": {
       "file": "challenge.json",
@@ -43,8 +43,8 @@
     },
     "registry": {
       "file": "registry.json",
-      "count": 18
+      "count": 19
     }
   },
-  "total": 334
+  "total": 338
 }

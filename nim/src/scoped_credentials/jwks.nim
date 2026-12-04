@@ -32,7 +32,7 @@
 ## thumbprints (`CorpusTestKeyThumbprints`).
 
 import std/[httpclient, json, locks, options, strutils]
-import ./[crypto, reasons]
+import ./[crypto, jsonvalues, reasons]
 
 const CorpusTestKeyThumbprints* = [
   "2gzeUzoT2yl5JJFW3H5JKqJw3wOQGbDkcGymTuZc4_4",
@@ -110,7 +110,7 @@ type
 # ---------------------------------------------------------------------------
 
 proc member(n: JsonNode, name: string): string =
-  if n.hasKey(name) and n[name].kind == JString:
+  if n.hasKey(name) and n[name].isJsonString:
     n[name].getStr
   else:
     ""
@@ -147,7 +147,7 @@ proc parseJwk(n: JsonNode): Option[Jwk] =
     var verify = false
     if ops.kind == JArray:
       for o in ops:
-        if o.kind == JString and o.getStr == "verify":
+        if o.isJsonString and o.getStr == "verify":
           verify = true
     if not verify:
       return none(Jwk)

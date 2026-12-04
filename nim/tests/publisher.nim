@@ -44,11 +44,14 @@ proc serve(st: ptr PublisherState) {.thread.} =
         let line = client.recvLine(timeout = 2000)
         if line.len == 0 or line == "\r\n":
           break
+      # Counted before the answer is sent: counted after, a client that has
+      # read the answer could read the count before this thread updated it,
+      # and a test comparing counts would fail at random.
+      discard st.requests.fetchAdd(1)
       client.send(
         "HTTP/1.1 200 OK\r\nContent-Type: application/jwk-set+json\r\nContent-Length: " &
           $body.len & "\r\nConnection: close\r\n\r\n" & body
       )
-      discard st.requests.fetchAdd(1)
     except CatchableError:
       discard
     client.close()

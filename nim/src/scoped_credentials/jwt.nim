@@ -29,7 +29,7 @@
 ## 5. **Canonicalize the entries** against the registry (`canonical.nim`).
 
 import std/[json, math, options, strutils, tables]
-import ./[canonical, crypto, grammar, jwks, reasons, registry]
+import ./[canonical, crypto, grammar, jsonvalues, jwks, reasons, registry]
 
 type
   TokenConfig* = object
@@ -117,7 +117,7 @@ proc numericDate(claims: JsonNode, name: string): Option[BiggestInt] =
 proc optionalString(claims: JsonNode, name: string): Option[string] =
   if not claims.hasKey(name):
     return none(string)
-  if claims[name].kind != JString:
+  if not claims[name].isJsonString:
     refuse(rrMalformedToken, name & " is not a string")
   some(claims[name].getStr)
 
@@ -132,7 +132,7 @@ proc parseActorChain*(
     if level.kind != JObject:
       refuse(rrMalformedAct, "an act level is not an object")
     let sub = level{"sub"}
-    if sub.isNil or sub.kind != JString or sub.getStr.len == 0:
+    if sub.isNil or not sub.isJsonString or sub.getStr.len == 0:
       refuse(rrMalformedAct, "an act level has no string sub")
     result.add sub.getStr
     if result.len > maxDepth:
@@ -148,7 +148,7 @@ proc parseMemberships(claim: JsonNode): OrderedTable[string, seq[string]] =
     if orgs.kind != JObject:
       refuse(rrMalformedOrgRoleClaim, "role " & role & " does not map organisations")
     for org, domain in orgs.pairs:
-      if org.len == 0 or domain.kind != JString:
+      if org.len == 0 or not domain.isJsonString:
         refuse(
           rrMalformedOrgRoleClaim, "role " & role & " names a malformed organisation"
         )
@@ -164,12 +164,14 @@ proc validateClaims(
     refuse(rrWrongIssuer, "iss is not the configured issuer")
   if claims.hasKey("aud"):
     let aud = claims["aud"]
+    if aud.isRawNumber:
+      refuse(rrMalformedToken, "aud is neither a string nor an array")
     case aud.kind
     of JString:
       result.audiences = @[aud.getStr]
     of JArray:
       for a in aud:
-        if a.kind != JString:
+        if not a.isJsonString:
           refuse(rrMalformedToken, "aud holds a non-string")
         result.audiences.add a.getStr
     else:
@@ -224,7 +226,7 @@ proc validateClaims(
     if hasDetails:
       parseAuthorizationDetails(claims["authorization_details"])
     else:
-      if claims["scope"].kind != JString:
+      if not claims["scope"].isJsonString:
         refuse(rrMalformedEntry, "scope is not a string")
       parseScopeClaim(claims["scope"].getStr)
   result.entries = canonicalizeEntries(reg, raw)
