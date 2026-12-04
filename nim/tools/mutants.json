@@ -1,0 +1,318 @@
+{
+  "coverage-001": {
+    "mutation": "Refuse every route without a template, coarse entries included.",
+    "mutant": "coverage-001"
+  },
+  "coverage-002": {
+    "mutation": "Compare the required write with the stored actions literally, so the expanded set never matches.",
+    "mutant": "coverage-002"
+  },
+  "coverage-003": {
+    "mutation": "Require all three of create, update and delete for an untemplated write.",
+    "mutant": "coverage-003"
+  },
+  "coverage-004": {
+    "mutation": "Leave create, update and delete out of admin's closure.",
+    "mutant": "coverage-004"
+  },
+  "coverage-005": {
+    "mutation": "Treat every untemplated request as a read.",
+    "mutant": "coverage-005"
+  },
+  "coverage-006": {
+    "mutation": "Let an untemplated route pass rules 2 and 4 for every entry, so a qualified entry with resources covers it.",
+    "mutant": "coverage-006"
+  },
+  "coverage-007": {
+    "mutation": "Treat 'every resource of R is matched' as true when R names no resource.",
+    "mutant": "coverage-007"
+  },
+  "coverage-008": {
+    "mutation": "Let an absent request object type match any entry object type.",
+    "mutant": "coverage-008"
+  },
+  "coverage-009": {
+    "mutation": "Require an entry's object type to be present and equal to the request's.",
+    "mutant": "coverage-009"
+  },
+  "coverage-010": {
+    "mutation": "Require the pattern to be strictly shorter than the resource.",
+    "mutant": "coverage-010"
+  },
+  "coverage-011": {
+    "mutation": "Let read imply every action.",
+    "mutant": "coverage-011"
+  },
+  "coverage-012": {
+    "mutation": "Drop read from the closure of update.",
+    "mutant": "coverage-012"
+  },
+  "coverage-013": {
+    "mutation": "Compare only the tenant segment of the pattern and the resource.",
+    "mutant": "coverage-013"
+  },
+  "coverage-014": {
+    "mutation": "Let a pattern match a resource shorter than itself.",
+    "mutant": "coverage-014"
+  },
+  "coverage-015": {
+    "mutation": "Require a pattern to have more segments than the tenant alone.",
+    "mutant": "coverage-015"
+  },
+  "coverage-016": {
+    "mutation": "Match a pattern against a resource by the shorter of the two lengths.",
+    "mutant": "coverage-016"
+  },
+  "coverage-017": {
+    "mutation": "Require a pattern to have exactly as many segments as the resource.",
+    "mutant": "coverage-017"
+  },
+  "coverage-018": {
+    "mutation": "Treat '*' as a literal segment.",
+    "mutant": "coverage-018"
+  },
+  "coverage-019": {
+    "mutation": "Let a trailing '*' match zero segments.",
+    "mutant": "coverage-019"
+  },
+  "coverage-020": {
+    "mutation": "Let '*' match only the last segment of a resource.",
+    "mutant": "coverage-020"
+  },
+  "coverage-021": {
+    "mutation": "Require the entry's object type to equal the request's exactly.",
+    "mutant": "coverage-021"
+  },
+  "coverage-022": {
+    "mutation": "Test the prefix relation in both directions.",
+    "mutant": "coverage-022"
+  },
+  "coverage-023": {
+    "mutation": "Ignore the object type when the entry names a resource.",
+    "mutant": "coverage-023"
+  },
+  "coverage-024": {
+    "mutation": "Skip the comparison of the entry's type with the request's service.",
+    "mutant": "coverage-024"
+  },
+  "coverage-025": {
+    "mutation": "Drop delete from admin's closure.",
+    "mutant": "coverage-025"
+  },
+  "coverage-026": {
+    "mutation": "Let write imply admin.",
+    "mutant": "coverage-026"
+  },
+  "coverage-027": {
+    "mutation": "Let write imply pay.",
+    "mutant": "coverage-027"
+  },
+  "coverage-028": {
+    "mutation": "Add pay to admin's closure.",
+    "mutant": "coverage-028"
+  },
+  "coverage-029": {
+    "mutation": "Refuse every pay route regardless of the entry.",
+    "mutant": "coverage-029"
+  },
+  "coverage-030": {
+    "mutation": "Drop read from the closure of send.",
+    "mutant": "coverage-030"
+  },
+  "coverage-031": {
+    "mutation": "Let update imply publish.",
+    "mutant": "coverage-031"
+  },
+  "coverage-032": {
+    "mutation": "Refuse a templated request that names more than one resource.",
+    "mutant": "coverage-032"
+  },
+  "coverage-033": {
+    "mutation": "Cover each resource by any entry instead of all resources by one entry.",
+    "mutant": "coverage-033"
+  },
+  "coverage-034": {
+    "mutation": "Consult only the first entry of the credential.",
+    "mutant": "coverage-034"
+  },
+  "coverage-035": {
+    "mutation": "Cover any request for the selected organisation when the credential has no entries.",
+    "mutant": "coverage-035"
+  },
+  "coverage-036": {
+    "mutation": "Skip entries whose service is not registered instead of refusing.",
+    "mutant": "coverage-036"
+  },
+  "coverage-037": {
+    "mutation": "Drop entries whose object type is not registered and decide on the rest.",
+    "mutant": "coverage-037"
+  },
+  "coverage-038": {
+    "mutation": "Ignore members the verifier does not know.",
+    "mutant": "coverage-038"
+  },
+  "coverage-039": {
+    "mutation": "Expand a stored write like the input alias instead of refusing it.",
+    "mutant": "coverage-039"
+  },
+  "coverage-040": {
+    "mutation": "Drop an unparsable filter and keep the entry.",
+    "mutant": "coverage-040"
+  },
+  "coverage-041": {
+    "mutation": "Let a coarse entry cover every action of its service.",
+    "mutant": "coverage-041"
+  },
+  "coverage-042": {
+    "mutation": "Compare object types as strings, so repo covers repo_mirror.",
+    "mutant": "coverage-042"
+  },
+  "narrowing-001": {
+    "mutation": "Require a narrowing to remove at least one entry or action.",
+    "mutant": "narrowing-001"
+  },
+  "narrowing-002": {
+    "mutation": "Refuse a child whose object type the parent does not name.",
+    "mutant": "narrowing-002"
+  },
+  "narrowing-003": {
+    "mutation": "Answer a non-subset request with the intersection instead of refusing.",
+    "mutant": "narrowing-003"
+  },
+  "narrowing-004": {
+    "mutation": "Treat an absent child resources member as matched by any parent pattern.",
+    "mutant": "narrowing-004"
+  },
+  "narrowing-005": {
+    "mutation": "Compare child actions with the parent's stored actions instead of their closure.",
+    "mutant": "narrowing-005"
+  },
+  "narrowing-006": {
+    "mutation": "Let read imply update.",
+    "mutant": "narrowing-006"
+  },
+  "narrowing-007": {
+    "mutation": "Add pay to admin's closure.",
+    "mutant": "narrowing-007"
+  },
+  "narrowing-008": {
+    "mutation": "Keep write unexpanded so that delete is not found under it.",
+    "mutant": "narrowing-008"
+  },
+  "narrowing-009": {
+    "mutation": "Require a child pattern to equal a parent pattern.",
+    "mutant": "narrowing-009"
+  },
+  "narrowing-010": {
+    "mutation": "Compare patterns by their tenant segment only.",
+    "mutant": "narrowing-010"
+  },
+  "narrowing-011": {
+    "mutation": "Treat '*' in the parent as a literal segment.",
+    "mutant": "narrowing-011"
+  },
+  "narrowing-012": {
+    "mutation": "Let a parent's fixed segment match a child's '*'.",
+    "mutant": "narrowing-012"
+  },
+  "narrowing-013": {
+    "mutation": "Refuse every child pattern containing '*'.",
+    "mutant": "narrowing-013"
+  },
+  "narrowing-014": {
+    "mutation": "Require a parent to have '*' wherever the child has '*'.",
+    "mutant": "narrowing-014"
+  },
+  "narrowing-015": {
+    "mutation": "Match '*' only against the last segment of the child.",
+    "mutant": "narrowing-015"
+  },
+  "narrowing-016": {
+    "mutation": "Ignore the service when comparing entries.",
+    "mutant": "narrowing-016"
+  },
+  "narrowing-017": {
+    "mutation": "Skip the tenant segment when matching patterns.",
+    "mutant": "narrowing-017"
+  },
+  "narrowing-018": {
+    "mutation": "Require object types to be equal.",
+    "mutant": "narrowing-018"
+  },
+  "narrowing-019": {
+    "mutation": "Test the object type prefix in both directions.",
+    "mutant": "narrowing-019"
+  },
+  "narrowing-020": {
+    "mutation": "Require the child's filter to equal the parent's.",
+    "mutant": "narrowing-020"
+  },
+  "narrowing-021": {
+    "mutation": "Treat an absent child filter as narrower than any.",
+    "mutant": "narrowing-021"
+  },
+  "narrowing-022": {
+    "mutation": "Compare only the attribute names of the filters.",
+    "mutant": "narrowing-022"
+  },
+  "narrowing-023": {
+    "mutation": "Require the child filter's attributes to be exactly the parent's.",
+    "mutant": "narrowing-023"
+  },
+  "narrowing-024": {
+    "mutation": "Refuse a child filter when the parent has none.",
+    "mutant": "narrowing-024"
+  },
+  "narrowing-025": {
+    "mutation": "Require child limits to equal the parent's.",
+    "mutant": "narrowing-025"
+  },
+  "narrowing-026": {
+    "mutation": "Ignore limits when comparing entries.",
+    "mutant": "narrowing-026"
+  },
+  "narrowing-027": {
+    "mutation": "Treat an absent child limit as satisfying any parent limit.",
+    "mutant": "narrowing-027"
+  },
+  "narrowing-028": {
+    "mutation": "Require a child's max_amount to equal its parent's instead of being no greater.",
+    "mutant": "narrowing-028"
+  },
+  "narrowing-029": {
+    "mutation": "Ignore max_amount when comparing limits.",
+    "mutant": "narrowing-029"
+  },
+  "narrowing-030": {
+    "mutation": "Compare max_amount values without their currency.",
+    "mutant": "narrowing-030"
+  },
+  "narrowing-031": {
+    "mutation": "Refuse any child limit the parent does not carry.",
+    "mutant": "narrowing-031"
+  },
+  "narrowing-032": {
+    "mutation": "Skip the exp comparison.",
+    "mutant": "narrowing-032"
+  },
+  "narrowing-033": {
+    "mutation": "Accept a child entry whose actions are covered by the union of several parent entries.",
+    "mutant": "narrowing-033"
+  },
+  "narrowing-034": {
+    "mutation": "Stop at the first uncovered entry, or name covered entries too.",
+    "mutant": "narrowing-034"
+  },
+  "narrowing-035": {
+    "mutation": "Compare each child entry with the first parent entry only.",
+    "mutant": "narrowing-035"
+  },
+  "narrowing-036": {
+    "mutation": "Skip the registry's segment structure when narrowing.",
+    "mutant": "narrowing-036"
+  },
+  "narrowing-037": {
+    "mutation": "Skip the registry's filter declarations when narrowing.",
+    "mutant": "narrowing-037"
+  }
+}

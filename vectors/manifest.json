@@ -1,5 +1,5 @@
 {
-  "corpus_version": "0.1.0",
+  "corpus_version": "0.1.1",
   "suites": {
     "grammar": {
       "file": "grammar.json",

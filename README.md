@@ -56,6 +56,20 @@ $ scoped-credentials-check-registry my-service.registry.json
 my-service.registry.json: valid
 ```
 
+## The Nim verifier
+
+`nim/` holds `scoped_credentials`, a Nimble package that implements the
+semantics: the compact and canonical forms, implication, coverage and
+narrowing, route templates, the consumption store for `max_requests`, JWT
+validation against the issuer's cached key set, the `403` refusal and the
+audit attribution. It depends on the Nim standard library and OpenSSL's
+libcrypto. Its corpus runner passes every vector:
+
+```sh
+just test-nim corpus   # every vector, then the mutation release check
+just test-nim          # the package's own tests
+```
+
 ## Contributing
 
 See [docs/contributors/](./docs/contributors/README.md) for how vectors are

@@ -19,6 +19,14 @@
    result a major one.
 6. Run `just test` and `just lint`.
 
+A `coverage` or `narrowing` vector also needs its mutation in the Nim
+verifier before `just test-nim corpus` passes: a `mutant("<vector id>")`
+branch at the place the mutation changes, and a row in
+`nim/tools/mutants.json` with the vector's `mutation` text. The release check
+applies each mutant and requires its vector to fail, so a recorded mutation
+that cannot fail its vector is found when the vector is added, not when a port
+is released.
+
 `jwt` vectors are not edited by hand: add them to
 `scripts/generate_jwt_vectors.py` and run `just generate-jwt-vectors`.
 

@@ -934,7 +934,7 @@
       "id": "narrowing-028",
       "section": "3.5",
       "rationale": "§3.5: a smaller max_amount of the same currency is no looser",
-      "mutation": "Compare amounts as strings.",
+      "mutation": "Require a child's max_amount to equal its parent's instead of being no greater.",
       "input": {
         "registry": [
           "billing"

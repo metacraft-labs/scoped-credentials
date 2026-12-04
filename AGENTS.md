@@ -4,7 +4,8 @@ The conformance corpus for scoped credentials: vectors (`vectors/`), JSON
 Schemas (`schemas/`), the statement of the semantics every vector cites
 (`docs/semantics.md`), the runner contract (`docs/runner-contract.md`), the
 jwt suite's test keys (`keys/`), and the Nim tooling that checks the corpus
-against its own rules (`tools/`, `tests/`).
+against its own rules (`tools/`, `tests/`). It also holds the Nim verifier,
+the Nimble package `scoped_credentials` (`nim/`), and its corpus runner.
 
 ## Repository class and branches
 
@@ -24,6 +25,7 @@ Inside the dev shell (`nix develop`, or direnv):
 
 ```sh
 just test      # the structural tests and the registry checker over the fixtures (a few seconds)
+just test-nim all           # the Nim verifier: its tests, every corpus vector, the mutation release check
 just lint      # nph, nim check, ruff, shellcheck, nixfmt, the jwt-suite drift check, the public-boundary check
 just format    # nph, ruff format, nixfmt
 just generate-jwt-vectors   # after changing scripts/generate_jwt_vectors.py
@@ -46,6 +48,9 @@ The complete suite takes a few seconds; run all of it while developing.
 | `tools/corpus/`                   | Schema validator (a declared subset of draft 2020-12), regex subset, corpus checks                     |
 | `tools/check_registry_entry.nim`  | The registry checker                                                                                   |
 | `tests/test_corpus_schema.nim`    | The structural tests                                                                                   |
+| `nim/src/`                        | The Nim verifier, package `scoped_credentials` (`nim/scoped_credentials.nimble`)                       |
+| `nim/tests/`                      | Its tests; `test_jwks_cache.nim` runs a local HTTP key publisher, the others are in-process            |
+| `nim/tools/corpus_runner.nim`     | The Nim corpus runner; `nim/tools/mutants.json` maps each coverage and narrowing vector to its mutant  |
 
 ## Rules that are easy to break
 
@@ -59,3 +64,13 @@ The complete suite takes a few seconds; run all of it while developing.
   (`just bump-version`); adding vectors is a minor one.
 - The schemas use only the keywords and regex constructs listed in
   `schemas/README.md`; the tests refuse anything else.
+- The Nim verifier passes every vector. A new `coverage` or `narrowing`
+  vector also needs its recorded mutation in the verifier: a
+  `mutant("<vector id>")` branch where the mutation changes the code, and a
+  row in `nim/tools/mutants.json` repeating the vector's `mutation` text.
+  `just test-nim corpus` fails until both exist and the mutant turns the
+  vector red. The branches are compiled only with
+  `-d:scopedCredentialsMutants`; never make one reachable any other way.
+- The verifier never terminates the program and holds no global state
+  (`mutants.nim`'s switch exists only in the mutation build). Signatures and
+  digests are libcrypto's; never implement a cryptographic primitive here.

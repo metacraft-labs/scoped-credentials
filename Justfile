@@ -42,15 +42,57 @@ test: build
 
 alias t := test
 
+# The Nim verifier (nim/). `just test-nim` runs its tests (nim/tests/test_*.nim);
+# `just test-nim corpus` runs the corpus runner over every vector and then the
+# release check, which re-applies the recorded mutations of the coverage and
+# narrowing suites and requires each to turn its vector red; `just test-nim
+# all` runs both. The tests sign tokens with the `openssl` command and start a
+# local HTTP key publisher on 127.0.0.1.
+test-nim what="unit":
+    #!/usr/bin/env bash
+    set -euo pipefail
+    case "{{ what }}" in unit|corpus|all) ;; *) echo "test-nim: unit, corpus or all" >&2; exit 2 ;; esac
+    mkdir -p build/tests build/bin
+    failed=()
+    if [ "{{ what }}" = unit ] || [ "{{ what }}" = all ]; then
+      for t in nim/tests/test_*.nim; do
+        name="$(basename "$t" .nim)"
+        echo "=== nim $name"
+        if ! nim c --hints:off -o:"build/tests/nim-$name" "$t" || ! "build/tests/nim-$name"; then
+          failed+=("$name")
+        fi
+      done
+    fi
+    if [ "{{ what }}" = corpus ] || [ "{{ what }}" = all ]; then
+      echo "=== nim corpus runner"
+      runner=build/bin/nim-corpus-runner
+      if ! nim c --hints:off -d:ssl -o:"$runner" nim/tools/corpus_runner.nim ||
+        ! "$runner" --report build/nim-corpus-report.json; then
+        failed+=("corpus")
+      fi
+      echo "=== nim release check: recorded mutations of coverage and narrowing"
+      mutants=build/bin/nim-corpus-runner-mutants
+      if ! nim c --hints:off -d:ssl -d:scopedCredentialsMutants -o:"$mutants" nim/tools/corpus_runner.nim ||
+        ! "$mutants" --mutants nim/tools/mutants.json; then
+        failed+=("release-check")
+      fi
+    fi
+    if [ "${#failed[@]}" -gt 0 ]; then
+      echo "FAILED: ${failed[*]}" >&2
+      exit 1
+    fi
+    echo "all Nim verifier checks passed ({{ what }})"
+
 # All linters and checks.
 lint: lint-nim lint-python lint-shell lint-nix check-jwt-vectors check-public-boundary
 
 # Formatting is nph's, and every module type-checks with no unused import.
 lint-nim:
-    nph --check tools tests
-    for f in tools/check_registry_entry.nim tests/test_*.nim; do \
+    nph --check tools tests nim
+    for f in tools/check_registry_entry.nim tests/test_*.nim nim/src/scoped_credentials.nim nim/tools/corpus_runner.nim nim/tests/test_*.nim; do \
       nim check --hints:off --warningAsError:UnusedImport:on "$f"; \
     done
+    nim check --hints:off --warningAsError:UnusedImport:on -d:scopedCredentialsMutants nim/tools/corpus_runner.nim
 
 lint-python:
     ruff check scripts
@@ -81,7 +123,7 @@ format: format-nim format-python format-nix
 alias fmt := format
 
 format-nim:
-    nph tools tests
+    nph tools tests nim
 
 format-python:
     ruff format scripts

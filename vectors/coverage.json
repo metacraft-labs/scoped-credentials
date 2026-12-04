@@ -126,7 +126,7 @@
       "id": "coverage-006",
       "section": "3.3",
       "rationale": "§3.3: a credential with only a resource-qualified entry is refused on a route without a template",
-      "mutation": "Let rule 2 pass for an untemplated route whatever the entry's object type.",
+      "mutation": "Let an untemplated route pass rules 2 and 4 for every entry, so a qualified entry with resources covers it.",
       "input": {
         "registry": [
           "git"
@@ -840,7 +840,7 @@
       "id": "coverage-032",
       "section": "3.1",
       "rationale": "§3.1: a request naming several resources is covered when one entry matches each",
-      "mutation": "Check only the first resource of the request.",
+      "mutation": "Refuse a templated request that names more than one resource.",
       "input": {
         "registry": [
           "git"

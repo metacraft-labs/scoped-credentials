@@ -420,6 +420,11 @@
           }
         ],
         "selected_organization": "org_8f3",
+        "service_records": {
+          "tenant_owners": {
+            "cus_41c": "org_8f3"
+          }
+        },
         "consumption_store": true,
         "requests": [
           {
@@ -505,6 +510,11 @@
           }
         ],
         "selected_organization": "org_8f3",
+        "service_records": {
+          "tenant_owners": {
+            "cus_41c": "org_8f3"
+          }
+        },
         "consumption_store": true,
         "requests": [
           {
@@ -566,6 +576,11 @@
           }
         ],
         "selected_organization": "org_8f3",
+        "service_records": {
+          "tenant_owners": {
+            "cus_41c": "org_8f3"
+          }
+        },
         "consumption_store": true,
         "requests": [
           {

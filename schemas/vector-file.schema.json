@@ -557,6 +557,7 @@
               }
             },
             "selected_organization": { "type": "string", "minLength": 1 },
+            "service_records": { "$ref": "#/$defs/service_records" },
             "consumption_store": { "type": "boolean" },
             "requests": {
               "type": "array",
