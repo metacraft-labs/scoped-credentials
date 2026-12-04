@@ -42,7 +42,9 @@ test: build
 
 alias t := test
 
-# The Nim verifier (nim/). `just test-nim` runs its tests (nim/tests/test_*.nim);
+# The Nim packages (nim/): the verifier and the CLI credential contract.
+# `just test-nim` runs their tests (nim/tests/test_*.nim; the credential
+# contract's builds fixture tools and runs a local HTTP API on 127.0.0.1);
 # `just test-nim corpus` runs the corpus runner over every vector and then the
 # release check, which re-applies the recorded mutations of the coverage and
 # narrowing suites and requires each to turn its vector red; `just test-nim
@@ -143,10 +145,15 @@ lint: lint-nim lint-python lint-shell lint-nix lint-dotnet check-jwt-vectors che
 # Formatting is nph's, and every module type-checks with no unused import.
 lint-nim:
     nph --check tools tests nim
-    for f in tools/check_registry_entry.nim tests/test_*.nim nim/src/scoped_credentials.nim nim/tools/corpus_runner.nim nim/tools/differential_decide.nim nim/tests/test_*.nim; do \
+    for f in tools/check_registry_entry.nim tests/test_*.nim nim/src/scoped_credentials.nim nim/src/credential_contract.nim nim/tools/corpus_runner.nim nim/tools/differential_decide.nim nim/tests/test_*.nim; do \
       nim check --hints:off --warningAsError:UnusedImport:on "$f"; \
     done
     nim check --hints:off --warningAsError:UnusedImport:on -d:scopedCredentialsMutants nim/tools/corpus_runner.nim
+    # The credential contract on the two platforms whose stores this host
+    # cannot run, and its test fixture with the test-only plaintext store.
+    nim check --hints:off --warningAsError:UnusedImport:on --os:macosx --cpu:amd64 nim/src/credential_contract.nim
+    nim check --hints:off --warningAsError:UnusedImport:on --os:windows --cpu:amd64 nim/src/credential_contract.nim
+    nim check --hints:off --warningAsError:UnusedImport:on -d:credentialContractUnsafePlaintextStore nim/tests/fixture_cli.nim
 
 lint-python:
     ruff check scripts

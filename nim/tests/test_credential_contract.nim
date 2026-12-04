@@ -1,0 +1,721 @@
+## The CLI credential contract (`credential_contract`), end to end and unit
+## by unit.
+##
+## The end-to-end suites run real fixture tools built on the package
+## (`fixture_cli.nim`, compiled here once per tool prefix) against a real
+## local HTTP API and identity provider (`fixture_api.nim`), and read what
+## that server recorded. Nothing the package does is mocked. The one
+## substitution is the credential store: the fixture tools use the plaintext
+## backend (compiled in only for tests) so that two processes can share one
+## stored pair on a machine without a desktop keyring; the store's file
+## format and locking are the package's own.
+##
+## Every negative assertion has a control in the same run that shows the
+## same observation can come out the other way.
+
+import
+  std/[
+    json, options, os, osproc, posix, sequtils, streams, strtabs, strutils, tables,
+    tempfiles, times, unittest,
+  ]
+import ../src/credential_contract
+import ../src/scoped_credentials/grammar as scGrammar
+import ../src/scoped_credentials/refusal as scRefusal
+import ./fixture_api
+
+let repoRoot = currentSourcePath().parentDir.parentDir.parentDir
+let work = createTempDir("credential-contract-", "")
+var idCounter = 0
+
+proc nextId(): int =
+  ## A fresh suffix for a file name within this run.
+  inc idCounter
+  idCounter
+
+# ---------------------------------------------------------------------------
+# fixtures
+# ---------------------------------------------------------------------------
+
+proc buildFixture(prefix, name: string): string =
+  ## Compiles the fixture tool for one prefix, with its own nimcache so the
+  ## three variants never share intermediate files.
+  result = repoRoot / "build" / "tests" / ("fixture-cli-" & name)
+  let cmd =
+    "nim c --hints:off -d:fixturePrefix=" & prefix & " -d:fixtureName=" & name &
+    " -d:credentialContractUnsafePlaintextStore" & " --nimcache:" &
+    quoteShell(repoRoot / ".nimcache" / ("fixture-cli-" & name)) & " -o:" &
+    quoteShell(result) & " " & quoteShell(
+      repoRoot / "nim" / "tests" / "fixture_cli.nim"
+    )
+  let (output, code) = execCmdEx(cmd)
+  if code != 0:
+    echo output
+    quit("the fixture tool for " & prefix & " did not compile", 1)
+
+let mclBin = buildFixture("MCL", "mcl")
+let ctBin = buildFixture("CODETRACER", "ct")
+let isonimBin = buildFixture("ISONIM", "isonim")
+
+const RequiredScope = "git.repo:read:org_8f3/col_2a91"
+
+let forbiddenBody = block:
+  # The refusal a scoped-credentials service sends, built by this
+  # repository's verifier rather than written by hand.
+  $scRefusal.problemDocument(
+    "https://api.metacraft-labs.com/problems/insufficient-scope",
+    some(scGrammar.parseCompact(RequiredScope)),
+    acRead,
+    false,
+    newSeq[string](),
+  )
+
+let api = startFixtureApi(work / "api.log", forbiddenBody)
+
+type Run = object
+  code: int
+  stdout: string
+  stderr: string
+
+proc run(bin: string, args: seq[string], env: Table[string, string]): Process =
+  var e = newStringTable(modeCaseSensitive)
+  e["PATH"] = getEnv("PATH")
+  e["HOME"] = work / "home"
+  e["XDG_CONFIG_HOME"] = work / "home" / "config"
+  e["XDG_STATE_HOME"] = work / "home" / "state"
+  e["FIXTURE_API"] = api.base
+  for k, v in env:
+    e[k] = v
+  startProcess(bin, args = args, env = e, options = {})
+
+proc finish(p: Process): Run =
+  result.stdout = p.outputStream.readAll()
+  result.stderr = p.errorStream.readAll()
+  result.code = p.waitForExit()
+  p.close()
+
+proc invoke(bin: string, args: seq[string], env: Table[string, string]): Run =
+  finish(run(bin, args, env))
+
+proc invokeWithin(
+    bin: string, args: seq[string], env: Table[string, string], seconds: float
+): (Run, float) =
+  ## `invoke`, failing the test instead of hanging when the tool has not
+  ## exited within `seconds`; also returns how long the tool took to EXIT.
+  ## That is measured apart from reading its output, which can take longer:
+  ## a process the tool's helper left behind inherits this test's pipes to
+  ## the tool (`startProcess` leaves copies of their write ends open in the
+  ## child) and holds them open until it exits.
+  let started = epochTime()
+  let p = run(bin, args, env)
+  while p.running:
+    if epochTime() - started > seconds:
+      p.kill()
+      discard p.waitForExit()
+      p.close()
+      # Exit code -1 matches no expectation, so the caller's check fails.
+      echo bin & " " & args.join(" ") & " did not exit within " & $seconds & " s"
+      return (Run(code: -1), epochTime() - started)
+    sleep(20)
+  let exited = epochTime() - started
+  (finish(p), exited)
+
+proc writeWithMode(path, content: string, mode: int) =
+  ## The way a broker replaces a token file: a sibling written, its mode set,
+  ## then renamed over the original, so a reader never sees half a file.
+  let tmp = path & ".writing"
+  writeFile(tmp, content)
+  doAssert chmod(cstring(tmp), Mode(mode)) == 0
+  moveFile(tmp, path)
+
+proc probes(): seq[string] =
+  api.log.filterIt(it.startsWith("probe ")).mapIt(it["probe ".len .. ^1])
+
+proc jsonToken(token: string, expiresAt: int64, endpoint = ""): string =
+  $(
+    %*{
+      "access_token": token,
+      "expires_at": expiresAt,
+      "endpoint": (if endpoint.len > 0: endpoint else: api.base),
+    }
+  )
+
+proc waitFor(path: string) =
+  let deadline = epochTime() + 20
+  while not fileExists(path):
+    doAssert epochTime() < deadline, "timed out waiting for " & path
+    sleep(20)
+
+proc now(): int64 =
+  getTime().toUnix
+
+# ---------------------------------------------------------------------------
+# token files
+# ---------------------------------------------------------------------------
+
+suite "the token file is the caller's, re-read on every invocation":
+  setup:
+    api.clearLog()
+    let tokenFile = work / ("token-" & $now() & "-" & $nextId())
+    let sync = createTempDir("sync-", "", work)
+
+  test "test_token_file_is_reread_between_invocations":
+    let env = {"MCL_TOKEN_FILE": tokenFile, "MCL_TOKEN_API": api.base}.toTable
+    # Invocation 1: the bare form.
+    writeWithMode(tokenFile, "tok-first\n", 0o600)
+    check invoke(mclBin, @["probe"], env).code == 0
+    # A writer (the broker) replaces the file between invocations.
+    writeWithMode(tokenFile, "tok-second\n", 0o600)
+    check invoke(mclBin, @["probe"], env).code == 0
+    # Invocation 3 makes two requests. The JSON-form token it reads first
+    # expires between them, and the writer replaces it meanwhile.
+    let firstExpiry = now() + 2
+    writeWithMode(tokenFile, jsonToken("tok-third", firstExpiry), 0o600)
+    var env3 = env
+    env3["FIXTURE_SYNC_DIR"] = sync
+    let p = run(mclBin, @["probe", "--requests", "2"], env3)
+    waitFor(sync / "after-0")
+    writeWithMode(tokenFile, jsonToken("tok-fourth", now() + 600), 0o600)
+    while now() <= firstExpiry:
+      sleep(100)
+    writeFile(sync / "go-0", "")
+    check finish(p).code == 0
+    check probes() == @["tok-first", "tok-second", "tok-third", "tok-fourth"]
+
+  test "control: an unexpired token is not re-read within one invocation":
+    # The re-read inside an invocation is tied to the expiry: the same
+    # replacement, with the first token still valid, is not picked up until
+    # the next invocation.
+    writeWithMode(tokenFile, jsonToken("tok-still-valid", now() + 600), 0o600)
+    let env = {"MCL_TOKEN_FILE": tokenFile, "FIXTURE_SYNC_DIR": sync}.toTable
+    let p = run(mclBin, @["probe", "--requests", "2"], env)
+    waitFor(sync / "after-0")
+    writeWithMode(tokenFile, jsonToken("tok-replacement", now() + 600), 0o600)
+    writeFile(sync / "go-0", "")
+    check finish(p).code == 0
+    check probes() == @["tok-still-valid", "tok-still-valid"]
+
+  test "negative control: with MCL_TOKEN instead, both requests carry the same token":
+    let env = {
+      "MCL_TOKEN": "tok-env", "MCL_TOKEN_API": api.base, "FIXTURE_SYNC_DIR": sync
+    }.toTable
+    let p = run(mclBin, @["probe", "--requests", "2"], env)
+    waitFor(sync / "after-0")
+    sleep(1100) # past any second boundary an expiry could name
+    writeFile(sync / "go-0", "")
+    check finish(p).code == 0
+    check probes() == @["tok-env", "tok-env"]
+
+  test "a retry reads the token file again, whatever its expiry says":
+    writeWithMode(tokenFile, jsonToken("tok-before-retry", now() + 600), 0o600)
+    let env = {"MCL_TOKEN_FILE": tokenFile}.toTable
+    let cfg = newResolverConfig(
+      newTool("MCL", "mcl", "0"), env, Store(backend: beNone), "default"
+    )
+    var r = newResolver(cfg)
+    check r.credentialFor(api.base).bearer == "tok-before-retry"
+    writeWithMode(tokenFile, jsonToken("tok-after-retry", now() + 600), 0o600)
+    check r.credentialFor(api.base).bearer == "tok-before-retry"
+    check r.credentialForRetry(api.base).bearer == "tok-after-retry"
+
+suite "a token file anyone but its owner can read is refused":
+  setup:
+    api.clearLog()
+    let tokenFile = work / ("perm-" & $nextId())
+    let env = {"MCL_TOKEN_FILE": tokenFile, "MCL_TOKEN_API": api.base}.toTable
+
+  test "test_group_readable_token_file_is_refused":
+    writeWithMode(tokenFile, "tok-perm\n", 0o640)
+    let groupReadable = invoke(mclBin, @["probe", "--json"], env)
+    check groupReadable.code == 10
+    check parseJson(groupReadable.stdout)["error"]["type"].getStr ==
+      "urn:metacraft:mcl:problem:credential-source-refused"
+    discard chmod(cstring(tokenFile), Mode(0o604))
+    check invoke(mclBin, @["probe"], env).code == 10
+    # A symbolic link to such a file is judged by the file it reaches.
+    discard chmod(cstring(tokenFile), Mode(0o644))
+    let link = tokenFile & ".link"
+    createSymlink(tokenFile, link)
+    var linkEnv = env
+    linkEnv["MCL_TOKEN_FILE"] = link
+    check invoke(mclBin, @["probe"], linkEnv).code == 10
+    check probes().len == 0
+    # The same file, owner-only, is accepted in the same run, directly and
+    # through the link.
+    discard chmod(cstring(tokenFile), Mode(0o600))
+    check invoke(mclBin, @["probe"], env).code == 0
+    check invoke(mclBin, @["probe"], linkEnv).code == 0
+    check probes() == @["tok-perm", "tok-perm"]
+
+  test "a directory, a missing file and an empty file are refused, nothing sent":
+    createDir(tokenFile)
+    check invoke(mclBin, @["probe"], env).code == 10
+    removeDir(tokenFile)
+    check invoke(mclBin, @["probe"], env).code == 10
+    writeWithMode(tokenFile, "\n", 0o600)
+    check invoke(mclBin, @["probe"], env).code == 10
+    removeFile(tokenFile)
+    # A FIFO: opening one for reading blocks until a writer appears, so it
+    # must be refused without the tool waiting for one.
+    doAssert mkfifo(cstring(tokenFile), Mode(0o600)) == 0
+    check invokeWithin(mclBin, @["probe"], env, 10.0)[0].code == 10
+    check probes().len == 0
+
+# ---------------------------------------------------------------------------
+# sources, their precedence and their binding
+# ---------------------------------------------------------------------------
+
+suite "the four sources":
+  setup:
+    api.clearLog()
+    let tokenFile = work / ("src-" & $nextId())
+
+  test "both environment sources set is refused with exit 10, nothing sent":
+    writeWithMode(tokenFile, "tok-file\n", 0o600)
+    let both = invoke(
+      mclBin,
+      @["probe", "--json"],
+      {"MCL_TOKEN_FILE": tokenFile, "MCL_TOKEN": "tok-env", "MCL_TOKEN_API": api.base}.toTable,
+    )
+    check both.code == 10
+    check parseJson(both.stdout)["error"]["type"].getStr ==
+      "urn:metacraft:mcl:problem:ambiguous-credential"
+    check probes().len == 0
+    # Control: each alone is accepted.
+    check invoke(
+      mclBin,
+      @["probe"],
+      {"MCL_TOKEN_FILE": tokenFile, "MCL_TOKEN_API": api.base}.toTable,
+    ).code == 0
+    check invoke(
+      mclBin, @["probe"], {"MCL_TOKEN": "tok-env", "MCL_TOKEN_API": api.base}.toTable
+    ).code == 0
+    check probes() == @["tok-file", "tok-env"]
+
+  test "a bare token is bound to <PREFIX>_TOKEN_API, the production endpoint when unset":
+    # Unset: bound to the production endpoint, so this local API is refused.
+    let unbound =
+      invoke(mclBin, @["probe", "--json"], {"MCL_TOKEN": "tok-prod"}.toTable)
+    check unbound.code == 10
+    check parseJson(unbound.stdout)["error"]["type"].getStr ==
+      "urn:metacraft:mcl:problem:endpoint-mismatch"
+    check "NOT sent" in parseJson(unbound.stdout)["error"]["detail"].getStr
+    writeWithMode(tokenFile, "tok-bare-file\n", 0o600)
+    check invoke(mclBin, @["probe"], {"MCL_TOKEN_FILE": tokenFile}.toTable).code == 10
+    # Bound elsewhere: refused.
+    check invoke(
+      mclBin,
+      @["probe"],
+      {"MCL_TOKEN": "tok-x", "MCL_TOKEN_API": "http://127.0.0.1:1"}.toTable,
+    ).code == 10
+    check probes().len == 0
+    # Control: bound here, sent here.
+    check invoke(
+      mclBin, @["probe"], {"MCL_TOKEN": "tok-here", "MCL_TOKEN_API": api.base}.toTable
+    ).code == 0
+    check probes() == @["tok-here"]
+
+  test "a JSON-form credential is bound to its own endpoint member":
+    writeWithMode(
+      tokenFile,
+      jsonToken("tok-elsewhere", now() + 600, "https://api.example.com"),
+      0o600,
+    )
+    # MCL_TOKEN_API does not re-bind a JSON-form credential.
+    check invoke(
+      mclBin,
+      @["probe"],
+      {"MCL_TOKEN_FILE": tokenFile, "MCL_TOKEN_API": api.base}.toTable,
+    ).code == 10
+    writeWithMode(tokenFile, """{"access_token":"tok-no-endpoint"}""", 0o600)
+    check invoke(mclBin, @["probe"], {"MCL_TOKEN_FILE": tokenFile}.toTable).code == 10
+    check probes().len == 0
+    writeWithMode(tokenFile, jsonToken("tok-bound-here", now() + 600), 0o600)
+    check invoke(mclBin, @["probe"], {"MCL_TOKEN_FILE": tokenFile}.toTable).code == 0
+    check probes() == @["tok-bound-here"]
+
+  test "credential_process runs with no shell and is bound to its endpoint":
+    let helper = work / ("helper-" & $nextId() & ".sh")
+    let argvLog = helper & ".argv"
+    writeFile(
+      helper,
+      "#!/bin/sh\nprintf '%s\\n' \"$@\" > " & quoteShell(argvLog) & "\nprintf '%s' " &
+        quoteShell(jsonToken("tok-process", now() + 600)) & "\n",
+    )
+    doAssert chmod(cstring(helper), Mode(0o700)) == 0
+    # A `$HOME` and a `;` reach the helper as literal words: no shell
+    # expanded or split them.
+    let command = quoteShell(helper) & " 'one word' \"$HOME\" ;"
+    check invoke(mclBin, @["probe"], {"FIXTURE_CREDENTIAL_PROCESS": command}.toTable).code ==
+      0
+    check probes() == @["tok-process"]
+    check readFile(argvLog).splitLines == @["one word", "$HOME", ";", ""]
+
+  test "a credential_process document for another endpoint is refused, nothing sent":
+    let helper = work / ("elsewhere-" & $nextId() & ".sh")
+    writeFile(
+      helper,
+      "#!/bin/sh\nprintf '%s' " &
+        quoteShell(
+          jsonToken("tok-process-elsewhere", now() + 600, "https://api.example.com")
+        ) & "\n",
+    )
+    doAssert chmod(cstring(helper), Mode(0o700)) == 0
+    # MCL_TOKEN_API does not re-bind it either: only the document's endpoint.
+    let r = invoke(
+      mclBin,
+      @["probe", "--json"],
+      {"FIXTURE_CREDENTIAL_PROCESS": quoteShell(helper), "MCL_TOKEN_API": api.base}.toTable,
+    )
+    check r.code == 10
+    check parseJson(r.stdout)["error"]["type"].getStr ==
+      "urn:metacraft:mcl:problem:endpoint-mismatch"
+    check probes().len == 0
+
+  test "a credential_process that does not finish is refused within the timeout":
+    # It prints a valid document, closes its standard output and keeps
+    # running: the tool must stop waiting at its request timeout (5 s in the
+    # fixture), not when the helper decides to exit.
+    let hung = work / ("hung-" & $nextId() & ".sh")
+    writeFile(
+      hung,
+      "#!/bin/sh\nprintf '%s' " & quoteShell(jsonToken("tok-hung", now() + 600)) &
+        "\nexec 1>&-\nexec sleep 30\n",
+    )
+    doAssert chmod(cstring(hung), Mode(0o700)) == 0
+    let (r, took) = invokeWithin(
+      mclBin, @["probe"], {"FIXTURE_CREDENTIAL_PROCESS": quoteShell(hung)}.toTable, 15.0
+    )
+    check r.code == 10
+    check took < 12.0
+    check probes().len == 0
+
+  test "control: a background process holding the helper's standard error is not waited for":
+    # The helper prints its document and exits, leaving a background process
+    # that inherited its standard error (as an agent a helper starts may).
+    # The tool takes the document at once rather than waiting for that pipe.
+    let spawner = work / ("spawner-" & $nextId() & ".sh")
+    writeFile(
+      spawner,
+      "#!/bin/sh\nprintf '%s' " & quoteShell(jsonToken("tok-spawner", now() + 600)) &
+        "\necho 'helper diagnostics' >&2\n(exec sleep 8 >/dev/null </dev/null &)\n",
+    )
+    doAssert chmod(cstring(spawner), Mode(0o700)) == 0
+    let (r, took) = invokeWithin(
+      mclBin,
+      @["probe"],
+      {"FIXTURE_CREDENTIAL_PROCESS": quoteShell(spawner)}.toTable,
+      15.0,
+    )
+    check r.code == 0
+    check took < 4.0
+    check "helper diagnostics" in r.stderr
+    check probes() == @["tok-spawner"]
+
+  test "a failing or unintelligible credential_process is refused, nothing sent":
+    let bad = work / ("bad-" & $nextId() & ".sh")
+    writeFile(bad, "#!/bin/sh\necho tok-bare\n")
+    doAssert chmod(cstring(bad), Mode(0o700)) == 0
+    check invoke(
+      mclBin, @["probe"], {"FIXTURE_CREDENTIAL_PROCESS": quoteShell(bad)}.toTable
+    ).code == 10
+    writeFile(bad, "#!/bin/sh\nexit 3\n")
+    check invoke(
+      mclBin, @["probe"], {"FIXTURE_CREDENTIAL_PROCESS": quoteShell(bad)}.toTable
+    ).code == 10
+    check invoke(
+      mclBin, @["probe"], {"FIXTURE_CREDENTIAL_PROCESS": "/nonexistent/helper"}.toTable
+    ).code == 10
+    check invoke(
+      mclBin, @["probe"], {"FIXTURE_CREDENTIAL_PROCESS": "'unterminated"}.toTable
+    ).code == 10
+    check probes().len == 0
+
+# ---------------------------------------------------------------------------
+# the stored pair and its refresh
+# ---------------------------------------------------------------------------
+
+proc storeRecord(access, refreshToken: string, expiresAt: int64, endpoint = "") =
+  let path = work / "home" / "config" / "mcl" / "credentials.json"
+  createDir(path.parentDir)
+  let rec = CredentialRecord(
+    endpoint: (if endpoint.len > 0: endpoint else: api.base),
+    issuer: api.base,
+    clientId: "fixture-client",
+    accessToken: access,
+    refreshToken: refreshToken,
+    expiresAt: expiresAt,
+    subject: "user-1",
+    tier: "T1 (device grant)",
+  )
+  writeFile(path, $(%*{"default": $rec.toJson}))
+
+proc storedRecord(): JsonNode =
+  let path = work / "home" / "config" / "mcl" / "credentials.json"
+  let doc = parseJson(readFile(path))
+  if doc.hasKey("default"):
+    parseJson(doc["default"].getStr)
+  else:
+    newJNull()
+
+let storeEnv = {"MCL_CREDENTIAL_STORE": "plaintext-file"}.toTable
+
+suite "a stored credential is renewed under an exclusive lock":
+  setup:
+    api.clearLog()
+
+  test "two processes racing a refresh make ONE refresh request, and both get the new token":
+    api.setRefreshGeneration(0)
+    storeRecord("at-0", "rt-0", now() - 10)
+    let a = run(mclBin, @["probe"], storeEnv)
+    let b = run(mclBin, @["probe"], storeEnv)
+    let ra = finish(a)
+    let rb = finish(b)
+    check ra.code == 0
+    check rb.code == 0
+    let refreshes = api.log.filterIt(it.startsWith("refresh "))
+    check refreshes == @["refresh rt-0 ok"]
+    check probes() == @["at-1", "at-1"]
+    let rec = storedRecord()
+    check rec["access_token"].getStr == "at-1"
+    check rec["refresh_token"].getStr == "rt-1"
+    check rec["expires_at"].getBiggestInt > now()
+
+  test "control: a stored credential that is not due is sent without a refresh":
+    api.setRefreshGeneration(5)
+    storeRecord("at-5", "rt-5", now() + 600)
+    check invoke(mclBin, @["probe"], storeEnv).code == 0
+    check api.log.filterIt(it.startsWith("refresh ")).len == 0
+    check probes() == @["at-5"]
+
+  test "a stored credential issued for another endpoint is refused, nothing sent":
+    # The positive control is the previous test: the same record bound to
+    # this API is sent to it.
+    storeRecord("at-other", "rt-other", now() + 600, "http://127.0.0.1:1")
+    let r = invoke(mclBin, @["probe", "--json"], storeEnv)
+    check r.code == 10
+    check parseJson(r.stdout)["error"]["type"].getStr ==
+      "urn:metacraft:mcl:problem:endpoint-mismatch"
+    check api.log.len == 0
+
+  test "a refused refresh clears the pair and asks the user to sign in again":
+    api.setRefreshGeneration(7)
+    storeRecord("at-old", "rt-spent", now() - 10)
+    let r = invoke(mclBin, @["probe", "--json"], storeEnv)
+    check r.code == 3
+    check parseJson(r.stdout)["error"]["type"].getStr ==
+      "urn:metacraft:mcl:problem:renewal-refused"
+    check "auth login" in parseJson(r.stdout)["error"]["detail"].getStr
+    check api.log.filterIt(it.startsWith("refresh ")) == @["refresh rt-spent refused"]
+    check probes().len == 0
+    check storedRecord().kind == JNull
+
+# ---------------------------------------------------------------------------
+# the insufficient_scope refusal
+# ---------------------------------------------------------------------------
+
+proc normalise(doc, name: string): string =
+  ## The document with the tool's own name taken out of the one member that
+  ## carries it (`<name>_version`).
+  doc.replace("\"" & name & "_version\"", "\"TOOL_version\"")
+
+suite "the insufficient_scope refusal is identical for every prefix":
+  setup:
+    api.clearLog()
+
+  test "test_insufficient_scope_rendering_is_identical_across_prefixes":
+    let tools = @[
+      (mclBin, "mcl", "MCL"),
+      (ctBin, "ct", "CODETRACER"),
+      (isonimBin, "isonim", "ISONIM"),
+    ]
+    for broker in [false, true]:
+      var jsonDocs, humanTexts: seq[string]
+      for (bin, name, prefix) in tools:
+        var env =
+          {prefix & "_TOKEN": "tok-" & name, prefix & "_TOKEN_API": api.base}.toTable
+        if broker:
+          env["NEGOTIATED_ACCESS_ENDPOINT"] = "unix:/run/broker.sock"
+        let j = invoke(bin, @["forbidden", "--json"], env)
+        check j.code == 4
+        check j.stderr == ""
+        jsonDocs.add normalise(j.stdout, name)
+        let h = invoke(bin, @["forbidden"], env)
+        check h.code == 4
+        check h.stdout == ""
+        humanTexts.add h.stderr
+      check jsonDocs.deduplicate.len == 1
+      check humanTexts.deduplicate.len == 1
+      let doc = parseJson(jsonDocs[0])
+      check doc["ok"].getBool == false
+      check doc["error"]["status"].getInt == 403
+      check doc["error"]["required_scope"].getStr == RequiredScope
+      check doc["error"]["required_authorization_details"] ==
+        scGrammar.parseCompact(RequiredScope).toJson
+      check ("  scope:    " & RequiredScope) in humanTexts[0]
+      if broker:
+        check doc["error"]["request_access"] ==
+          %*{
+            "service": "git", "scope": [doc["error"]["required_authorization_details"]]
+          }
+        check "/negotiated-access/v1/requests" in humanTexts[0]
+      else:
+        check not doc["error"].hasKey("request_access")
+        check "negotiated-access" notin humanTexts[0]
+    # The documents really did come from three tools: each names itself.
+    let raw = invoke(
+      ctBin,
+      @["forbidden", "--json"],
+      {"CODETRACER_TOKEN": "t", "CODETRACER_TOKEN_API": api.base}.toTable,
+    )
+    check parseJson(raw.stdout).hasKey("ct_version")
+    check api.log.filterIt(it.startsWith("forbidden ")).len == 13
+
+# ---------------------------------------------------------------------------
+# units
+# ---------------------------------------------------------------------------
+
+suite "units":
+  test "tool names derive from the prefix and the name":
+    let t = newTool("CODETRACER", "ct", "1.0")
+    check t.tokenVar == "CODETRACER_TOKEN"
+    check t.tokenFileVar == "CODETRACER_TOKEN_FILE"
+    check t.tokenApiVar == "CODETRACER_TOKEN_API"
+    check t.storeVar == "CODETRACER_CREDENTIAL_STORE"
+    check t.storeService == "com.metacraft-labs.ct"
+    check t.localProblemNamespace == "urn:metacraft:ct:problem:"
+    check t.versionMember == "ct_version"
+    check newTool("VIVAFOLIO", "vivafolio-core", "1").versionMember ==
+      "vivafolio_core_version"
+    for (prefix, name) in [
+      ("mcl", "mcl"),
+      ("MCL-", "mcl"),
+      ("MCL_", "mcl"),
+      ("", "mcl"),
+      ("MCL", "Mcl"),
+      ("MCL", "m/../x"),
+      ("MCL", ""),
+    ]:
+      expect ToolError:
+        discard newTool(prefix, name, "1")
+
+  test "splitCommand: words, quotes, and nothing expanded":
+    check splitCommand("helper") == @["helper"]
+    check splitCommand("  a  b\tc ") == @["a", "b", "c"]
+    check splitCommand("a 'b c' \"d e\"") == @["a", "b c", "d e"]
+    check splitCommand("a \"x\\\"y\\\\z\" 'q\\'") == @["a", "x\"y\\z", "q\\"]
+    check splitCommand("a$HOME `id` ;|&") == @["a$HOME", "`id`", ";|&"]
+    check splitCommand("pre'fix'\"ed\"") == @["prefixed"]
+    check splitCommand("''") == @[""]
+    for bad in ["", "   ", "'open", "\"open", "a \"b"]:
+      expect CredentialError:
+        discard splitCommand(bad)
+
+  test "parseTokenDocument: the two forms and their refusals":
+    let bare = parseTokenDocument("abc.def-ghi\n", "o")
+    check bare.accessToken == "abc.def-ghi"
+    check not bare.jsonForm
+    let j = parseTokenDocument(
+      """{"access_token":"t","expires_at":5,"endpoint":"https://e","x":1}""", "o"
+    )
+    check j.jsonForm and j.accessToken == "t" and j.expiresAt == 5 and
+      j.endpoint == "https://e"
+    check parseTokenDocument("""{"access_token":"t","endpoint":"https://e"}""", "o").expiresAt ==
+      0
+    for bad in [
+      "", "\n", "two words", "tab\there", "{", "{}", """{"endpoint":"https://e"}""",
+      """{"access_token":"","endpoint":"https://e"}""", """{"access_token":"t"}""",
+      """{"access_token":"t","endpoint":""}""",
+      """{"access_token":"t","endpoint":"https://e","expires_at":"2026-01-01T00:00:00Z"}""",
+      """{"access_token":"t","endpoint":"https://e","expires_at":-1}""",
+      """{"access_token":"a b","endpoint":"https://e"}""",
+    ]:
+      expect CredentialError:
+        discard parseTokenDocument(bad, "o")
+    expect CredentialError:
+      discard parseTokenDocument("bare", "o", requireJson = true)
+
+  test "sameEndpoint compares origins, not strings":
+    check sameEndpoint("https://API.example.com/", "https://api.example.com:443")
+    check not sameEndpoint(
+      "https://api.example.com", "https://api.example.com.evil.test"
+    )
+    check not sameEndpoint(
+      "https://api.example.com", "https://api.example.com@evil.test/"
+    )
+    check not sameEndpoint("http://127.0.0.1:8080", "http://127.0.0.1:9090")
+    check not sameEndpoint("https://api.example.com", "http://api.example.com")
+    check sameEndpoint("http://127.0.0.1:8080/", "http://127.0.0.1:8080")
+    # Values that name no http(s) origin match nothing, not even themselves:
+    # otherwise two that fail to parse alike would compare equal.
+    for (a, b) in [
+      ("", ""),
+      ("api.example.com", "api.example.com"),
+      ("api.example.com", "evil.test"),
+      ("ftp://api.example.com", "ftp://api.example.com"),
+      ("https://", "https://"),
+      ("https://api.example.com", ""),
+    ]:
+      check not sameEndpoint(a, b)
+
+  test "the access request is built from required_authorization_details only":
+    var p = parseProblem(forbiddenBody, 403).get
+    p.addAccessRequest(initTable[string, string]())
+    check not p.extra.hasKey("request_access")
+    p.addAccessRequest({"NEGOTIATED_ACCESS_ENDPOINT": "http://127.0.0.1:9/"}.toTable)
+    check p.extra["request_access"]["service"].getStr == "git"
+    # An empty variable means no broker.
+    var q = parseProblem(forbiddenBody, 403).get
+    q.addAccessRequest({"NEGOTIATED_ACCESS_ENDPOINT": ""}.toTable)
+    check not q.extra.hasKey("request_access")
+    # A request_access the API sent is the tool's to make, and is dropped.
+    var injected = parseProblem(forbiddenBody, 403).get
+    injected.extra["request_access"] = %*{"service": "evil"}
+    injected.addAccessRequest(initTable[string, string]())
+    check not injected.extra.hasKey("request_access")
+    # A refusal that names no single entry, or names one of a malformed
+    # service, yields no request; another problem type is left alone.
+    for body in [
+      """{"type":"https://x/problems/insufficient-scope","status":403}""",
+      """{"type":"https://x/problems/insufficient-scope","required_authorization_details":{"type":"https://evil/authz/git"}}""",
+      """{"type":"https://x/problems/insufficient-scope","required_authorization_details":{"type":"https://metacraft-labs.com/authz/Git"}}""",
+      """{"type":"https://x/problems/quota-exhausted","required_authorization_details":{"type":"https://metacraft-labs.com/authz/git"}}""",
+    ]:
+      var r = parseProblem(body, 403).get
+      r.addAccessRequest({"NEGOTIATED_ACCESS_ENDPOINT": "unix:/b"}.toTable)
+      check not r.extra.hasKey("request_access")
+
+  test "the exit-code registry maps every type and refuses to default silently":
+    for (name, want) in problemExitTable:
+      check exitForProblem(problemNamespace & name, 0) == (want, true)
+    check exitForProblem("https://x/problems/insufficient-scope", 403)[0] == ecRefused
+    check exitForProblem(problemNamespace & "brand-new", 403) == (ecRefused, false)
+    check missingProblemMappings([problemNamespace & "unknown-route", "brand-new"]) ==
+      @["brand-new"]
+
+  test "lock paths stay inside the state directory":
+    let t = newTool("MCL", "mcl", "0")
+    let env = {"XDG_STATE_HOME": "/state"}.toTable
+    check lockPath(t, env, "default") == "/state/mcl/locks/credential-default.lock"
+    check lockPath(t, env, "../x/y") == "/state/mcl/locks/credential-%2E%2E%2Fx%2Fy.lock"
+
+  test "dueForRenewal needs an expiry, a refresh token and the margin":
+    let r = CredentialRecord(refreshToken: "rt", expiresAt: 1000)
+    check dueForRenewal(r, 1000 - 30, 30)
+    check not dueForRenewal(r, 1000 - 31, 30)
+    check not dueForRenewal(CredentialRecord(refreshToken: "", expiresAt: 1), 5, 30)
+    check not dueForRenewal(CredentialRecord(refreshToken: "rt", expiresAt: 0), 5, 30)
+
+  test "the lock excludes a second holder until it is released":
+    let path = work / "locktest" / "l.lock"
+    var first = acquireExclusive(path)
+    # A second process must block: `flock -n` (util-linux) fails at once when
+    # the lock is held and succeeds once it is not.
+    if findExe("flock").len > 0:
+      check execCmd("flock -n " & quoteShell(path) & " true") != 0
+      first.release()
+      check execCmd("flock -n " & quoteShell(path) & " true") == 0
+    else:
+      first.release()
+
+api.stop()
+removeDir(work)

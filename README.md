@@ -70,6 +70,40 @@ just test-nim corpus   # every vector, then the mutation release check
 just test-nim          # the package's own tests
 ```
 
+## The CLI credential contract
+
+`credential_contract` (`credential_contract.nimble`, sources in
+`nim/src/credential_contract/`) is how a command-line tool finds, renews,
+presents and reports a credential, the same way in every tool that uses it.
+A tool names itself once, by an environment prefix and a command name
+(`newTool("MCL", "mcl", version)`), and gets:
+
+- the credential from four sources, highest first: `<PREFIX>_TOKEN_FILE` (a
+  file a broker maintains, readable by its owner only, holding the bare token
+  or `{"access_token", "expires_at", "endpoint"}`), `<PREFIX>_TOKEN`, the
+  profile's `credential_process` (a command run with no shell that prints that
+  JSON document), and the operating system's credential store. Both
+  environment sources set is refused. A token file and `credential_process`
+  are read again on every invocation, before a retry, and when the credential
+  they gave has expired;
+- every credential bound to an endpoint (the JSON document's `endpoint`,
+  `<PREFIX>_TOKEN_API` for a bare token, the recorded endpoint of a stored
+  one) and never sent anywhere else;
+- the credential store over the Secret Service, Keychain Services or the
+  Windows Credential Manager, with no plaintext fallback;
+- renewal of a stored credential by its refresh token under an exclusive
+  cross-process lock, so commands run at once make one exchange and a
+  rotating refresh token is never presented twice;
+- the RFC 8628 device grant, RFC 7009 revocation, RFC 9457 problem documents,
+  one exit-code table, and failure output that is identical in every tool,
+  including the `403` insufficient-scope refusal and, when
+  `NEGOTIATED_ACCESS_ENDPOINT` names a Negotiated Access broker, the
+  `request_access` body that asks the broker for the missing scope.
+
+Each module's comment states its rules. `just test-nim` runs its tests, which
+build fixture tools on the package for three prefixes and drive them against
+a local HTTP API and identity provider.
+
 ## The .NET port
 
 `dotnet/` holds `Metacraft.ScopedCredentials`, the same verifier for .NET 9,

@@ -42,24 +42,24 @@ The complete suite takes a few seconds; run all of it while developing.
 
 ## Layout
 
-| Path                                | Contents                                                                                                       |
-| ----------------------------------- | -------------------------------------------------------------------------------------------------------------- |
-| `docs/semantics.md`                 | The rules; vectors cite its sections as `§<number>`                                                            |
-| `docs/runner-contract.md`           | How a port reads vectors and reports results; the reason codes                                                 |
-| `docs/contributors/`                | How to add a vector                                                                                            |
-| `schemas/`                          | Canonical entry, compact entry, registry entry, problem document, vector file, manifest, runner report         |
-| `vectors/`                          | One file per suite, `manifest.json`, and `fixtures/registries.json`                                            |
-| `keys/`                             | Test keys, key sets and thumbprints for the jwt suite                                                          |
-| `scripts/generate_jwt_vectors.py`   | Writes the jwt suite and the key sets                                                                          |
-| `tools/corpus/`                     | Schema validator (a declared subset of draft 2020-12), regex subset, corpus checks                             |
-| `tools/check_registry_entry.nim`    | The registry checker                                                                                           |
-| `tests/test_corpus_schema.nim`      | The structural tests                                                                                           |
-| `nim/src/`                          | The Nim verifier, package `scoped_credentials` (`nim/scoped_credentials.nimble`)                               |
-| `nim/tests/`                        | Its tests; `test_jwks_cache.nim` runs a local HTTP key publisher, the others are in-process                    |
-| `nim/tools/corpus_runner.nim`       | The Nim corpus runner; `nim/tools/mutants.json` maps each coverage and narrowing vector to its mutant          |
-| `nim/tools/differential_decide.nim` | Decides generated cases with the Nim package for the .NET port's differential test                             |
-| `dotnet/src/`                       | The .NET port, `Metacraft.ScopedCredentials`, and `Metacraft.ScopedCredentials.AspNetCore`                     |
-| `dotnet/tests/`                     | The .NET corpus runner (with its `mutants.json`) and the MSTest suite: `Unit/`, `AspNetCore/`, `Differential/` |
+| Path                                | Contents                                                                                                                                                                                                                                                       |
+| ----------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `docs/semantics.md`                 | The rules; vectors cite its sections as `§<number>`                                                                                                                                                                                                            |
+| `docs/runner-contract.md`           | How a port reads vectors and reports results; the reason codes                                                                                                                                                                                                 |
+| `docs/contributors/`                | How to add a vector                                                                                                                                                                                                                                            |
+| `schemas/`                          | Canonical entry, compact entry, registry entry, problem document, vector file, manifest, runner report                                                                                                                                                         |
+| `vectors/`                          | One file per suite, `manifest.json`, and `fixtures/registries.json`                                                                                                                                                                                            |
+| `keys/`                             | Test keys, key sets and thumbprints for the jwt suite                                                                                                                                                                                                          |
+| `scripts/generate_jwt_vectors.py`   | Writes the jwt suite and the key sets                                                                                                                                                                                                                          |
+| `tools/corpus/`                     | Schema validator (a declared subset of draft 2020-12), regex subset, corpus checks                                                                                                                                                                             |
+| `tools/check_registry_entry.nim`    | The registry checker                                                                                                                                                                                                                                           |
+| `tests/test_corpus_schema.nim`      | The structural tests                                                                                                                                                                                                                                           |
+| `nim/src/`                          | The Nim verifier, package `scoped_credentials` (`nim/scoped_credentials.nimble`), and the CLI credential contract, package `credential_contract` (`credential_contract.nimble` at the root, sources `nim/src/credential_contract/`)                            |
+| `nim/tests/`                        | Their tests; `test_jwks_cache.nim` runs a local HTTP key publisher; `test_credential_contract.nim` builds `fixture_cli.nim` for three tool prefixes and runs them against `fixture_api.nim`, a local HTTP API and identity provider; the others are in-process |
+| `nim/tools/corpus_runner.nim`       | The Nim corpus runner; `nim/tools/mutants.json` maps each coverage and narrowing vector to its mutant                                                                                                                                                          |
+| `nim/tools/differential_decide.nim` | Decides generated cases with the Nim package for the .NET port's differential test                                                                                                                                                                             |
+| `dotnet/src/`                       | The .NET port, `Metacraft.ScopedCredentials`, and `Metacraft.ScopedCredentials.AspNetCore`                                                                                                                                                                     |
+| `dotnet/tests/`                     | The .NET corpus runner (with its `mutants.json`) and the MSTest suite: `Unit/`, `AspNetCore/`, `Differential/`                                                                                                                                                 |
 
 ## Rules that are easy to break
 
