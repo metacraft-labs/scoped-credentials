@@ -1,0 +1,870 @@
+{
+  "suite": "grammar",
+  "vectors": [
+    {
+      "id": "grammar-001",
+      "section": "2.1",
+      "rationale": "§2.1: a coarse entry is a service and an action; §2.2: it has no object_type and no resources",
+      "mutation": "Require an object type in every compact string.",
+      "input": {
+        "compact": "git:read"
+      },
+      "expected": {
+        "result": "valid",
+        "canonical": {
+          "type": "https://metacraft-labs.com/authz/git",
+          "actions": [
+            "read"
+          ]
+        }
+      }
+    },
+    {
+      "id": "grammar-002",
+      "section": "2.1",
+      "rationale": "§2.1: one repository, with an object type and a two-segment resource",
+      "mutation": "Drop the resource from the canonical object.",
+      "input": {
+        "compact": "git.repo:read:org_8f3/col_2a91"
+      },
+      "expected": {
+        "result": "valid",
+        "canonical": {
+          "type": "https://metacraft-labs.com/authz/git",
+          "actions": [
+            "read"
+          ],
+          "object_type": "repo",
+          "resources": [
+            "org_8f3/col_2a91"
+          ]
+        }
+      }
+    },
+    {
+      "id": "grammar-003",
+      "section": "2.1",
+      "rationale": "§2.1: the compact form of §1's example parses to one update entry",
+      "mutation": "Parse the action from the last ':'-separated field, so the resource is read as the action.",
+      "input": {
+        "compact": "git.repo:update:org_8f3/col_2a91"
+      },
+      "expected": {
+        "result": "valid",
+        "canonical": {
+          "type": "https://metacraft-labs.com/authz/git",
+          "actions": [
+            "update"
+          ],
+          "object_type": "repo",
+          "resources": [
+            "org_8f3/col_2a91"
+          ]
+        }
+      }
+    },
+    {
+      "id": "grammar-004",
+      "section": "2.1",
+      "rationale": "§2.1: a resource may be the tenant alone",
+      "mutation": "Require at least one segment after the tenant.",
+      "input": {
+        "compact": "git.repo:create:org_8f3"
+      },
+      "expected": {
+        "result": "valid",
+        "canonical": {
+          "type": "https://metacraft-labs.com/authz/git",
+          "actions": [
+            "create"
+          ],
+          "object_type": "repo",
+          "resources": [
+            "org_8f3"
+          ]
+        }
+      }
+    },
+    {
+      "id": "grammar-005",
+      "section": "2.1",
+      "rationale": "§2.1: a segment after the tenant may be '*'",
+      "mutation": "Refuse '*' in every segment, not only in the tenant.",
+      "input": {
+        "compact": "git.repo:delete:org_8f3/*"
+      },
+      "expected": {
+        "result": "valid",
+        "canonical": {
+          "type": "https://metacraft-labs.com/authz/git",
+          "actions": [
+            "delete"
+          ],
+          "object_type": "repo",
+          "resources": [
+            "org_8f3/*"
+          ]
+        }
+      }
+    },
+    {
+      "id": "grammar-006",
+      "section": "2.1",
+      "rationale": "§2.1: pay is an action of the grammar; the tenant is a billing customer (§2.4)",
+      "mutation": "Leave pay out of the action list.",
+      "input": {
+        "compact": "billing.subscription:pay:cus_41c"
+      },
+      "expected": {
+        "result": "valid",
+        "canonical": {
+          "type": "https://metacraft-labs.com/authz/billing",
+          "actions": [
+            "pay"
+          ],
+          "object_type": "subscription",
+          "resources": [
+            "cus_41c"
+          ]
+        }
+      }
+    },
+    {
+      "id": "grammar-007",
+      "section": "2.1",
+      "rationale": "§2.1 and §2.6: a filter follows the resource and becomes the filter member",
+      "mutation": "Keep the filter in the resource string instead of a filter member.",
+      "input": {
+        "compact": "codetracer.trace:read:org_8f3[environment=development]"
+      },
+      "expected": {
+        "result": "valid",
+        "canonical": {
+          "type": "https://metacraft-labs.com/authz/codetracer",
+          "actions": [
+            "read"
+          ],
+          "object_type": "trace",
+          "resources": [
+            "org_8f3"
+          ],
+          "filter": {
+            "environment": [
+              "development"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": "grammar-008",
+      "section": "2.1",
+      "rationale": "§2.1: a filter may follow an entry with no resource",
+      "mutation": "Require a resource before a filter.",
+      "input": {
+        "compact": "trace:update[environment=development]"
+      },
+      "expected": {
+        "result": "valid",
+        "canonical": {
+          "type": "https://metacraft-labs.com/authz/trace",
+          "actions": [
+            "update"
+          ],
+          "filter": {
+            "environment": [
+              "development"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": "grammar-009",
+      "section": "2.3",
+      "rationale": "§2.3: write is an input alias that expands to create, delete and update, sorted (§2.2)",
+      "mutation": "Store write as written instead of expanding it.",
+      "input": {
+        "compact": "git:write"
+      },
+      "expected": {
+        "result": "valid",
+        "canonical": {
+          "type": "https://metacraft-labs.com/authz/git",
+          "actions": [
+            "create",
+            "delete",
+            "update"
+          ]
+        }
+      }
+    },
+    {
+      "id": "grammar-010",
+      "section": "2.3",
+      "rationale": "§2.3: the write alias expands on any service, coarse or not",
+      "mutation": "Expand the write alias only on qualified entries.",
+      "input": {
+        "compact": "billing:write"
+      },
+      "expected": {
+        "result": "valid",
+        "canonical": {
+          "type": "https://metacraft-labs.com/authz/billing",
+          "actions": [
+            "create",
+            "delete",
+            "update"
+          ]
+        }
+      }
+    },
+    {
+      "id": "grammar-011",
+      "section": "2.1",
+      "rationale": "§2.1: an object type without a resource is a qualified entry with no resources member",
+      "mutation": "Add an empty resources array when the compact string has no resource.",
+      "input": {
+        "compact": "files.object:read"
+      },
+      "expected": {
+        "result": "valid",
+        "canonical": {
+          "type": "https://metacraft-labs.com/authz/files",
+          "actions": [
+            "read"
+          ],
+          "object_type": "object"
+        }
+      }
+    },
+    {
+      "id": "grammar-012",
+      "section": "2.1",
+      "rationale": "§2.1: an object type with no resource",
+      "mutation": "Drop object_type when the compact string has no resource.",
+      "input": {
+        "compact": "git.repo:read"
+      },
+      "expected": {
+        "result": "valid",
+        "canonical": {
+          "type": "https://metacraft-labs.com/authz/git",
+          "actions": [
+            "read"
+          ],
+          "object_type": "repo"
+        }
+      }
+    },
+    {
+      "id": "grammar-013",
+      "section": "2.3",
+      "rationale": "§2.3: the write alias on a qualified entry expands to three actions",
+      "mutation": "Expand the write alias only on coarse entries.",
+      "input": {
+        "compact": "git.repo:write:org_8f3/col_2a91"
+      },
+      "expected": {
+        "result": "valid",
+        "canonical": {
+          "type": "https://metacraft-labs.com/authz/git",
+          "actions": [
+            "create",
+            "delete",
+            "update"
+          ],
+          "object_type": "repo",
+          "resources": [
+            "org_8f3/col_2a91"
+          ]
+        }
+      }
+    },
+    {
+      "id": "grammar-014",
+      "section": "2.1",
+      "rationale": "§2.1: an object type has any number of dotted parts, joined by '.' (§2.2)",
+      "mutation": "Keep only the first dotted part as the object type.",
+      "input": {
+        "compact": "isonim.app.secret:read:iso_7/app_1/sec_2"
+      },
+      "expected": {
+        "result": "valid",
+        "canonical": {
+          "type": "https://metacraft-labs.com/authz/isonim",
+          "actions": [
+            "read"
+          ],
+          "object_type": "app.secret",
+          "resources": [
+            "iso_7/app_1/sec_2"
+          ]
+        }
+      }
+    },
+    {
+      "id": "grammar-015",
+      "section": "2.1",
+      "rationale": "§2.1: admin is an action of the grammar",
+      "mutation": "Leave admin out of the action list.",
+      "input": {
+        "compact": "git:admin"
+      },
+      "expected": {
+        "result": "valid",
+        "canonical": {
+          "type": "https://metacraft-labs.com/authz/git",
+          "actions": [
+            "admin"
+          ]
+        }
+      }
+    },
+    {
+      "id": "grammar-016",
+      "section": "2.1",
+      "rationale": "§2.1: send is an action of the grammar",
+      "mutation": "Leave send out of the action list.",
+      "input": {
+        "compact": "mail.message:send:org_8f3/msg_1"
+      },
+      "expected": {
+        "result": "valid",
+        "canonical": {
+          "type": "https://metacraft-labs.com/authz/mail",
+          "actions": [
+            "send"
+          ],
+          "object_type": "message",
+          "resources": [
+            "org_8f3/msg_1"
+          ]
+        }
+      }
+    },
+    {
+      "id": "grammar-017",
+      "section": "2.1",
+      "rationale": "§2.1: publish is an action of the grammar",
+      "mutation": "Leave publish out of the action list.",
+      "input": {
+        "compact": "codetracer.trace:publish:org_8f3/tr_1"
+      },
+      "expected": {
+        "result": "valid",
+        "canonical": {
+          "type": "https://metacraft-labs.com/authz/codetracer",
+          "actions": [
+            "publish"
+          ],
+          "object_type": "trace",
+          "resources": [
+            "org_8f3/tr_1"
+          ]
+        }
+      }
+    },
+    {
+      "id": "grammar-018",
+      "section": "2.6",
+      "rationale": "§2.1 and §2.6: values of one attribute are separated by '|', attributes by ';'",
+      "mutation": "Split filter values on ',' instead of '|'.",
+      "input": {
+        "compact": "codetracer.trace:read:org_8f3[environment=development|staging;region=eu]"
+      },
+      "expected": {
+        "result": "valid",
+        "canonical": {
+          "type": "https://metacraft-labs.com/authz/codetracer",
+          "actions": [
+            "read"
+          ],
+          "object_type": "trace",
+          "resources": [
+            "org_8f3"
+          ],
+          "filter": {
+            "environment": [
+              "development",
+              "staging"
+            ],
+            "region": [
+              "eu"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": "grammar-019",
+      "section": "2.1",
+      "rationale": "§2.1: idchar admits upper case, digits, '-', '_' and '.' in a resource",
+      "mutation": "Admit only lower-case letters, digits and '_' in resource segments.",
+      "input": {
+        "compact": "git.repo:read:Org-8F3.x/Col_2"
+      },
+      "expected": {
+        "result": "valid",
+        "canonical": {
+          "type": "https://metacraft-labs.com/authz/git",
+          "actions": [
+            "read"
+          ],
+          "object_type": "repo",
+          "resources": [
+            "Org-8F3.x/Col_2"
+          ]
+        }
+      }
+    },
+    {
+      "id": "grammar-020",
+      "section": "2.1",
+      "rationale": "§2.1: a name may contain digits and '_' after its first letter",
+      "mutation": "Refuse digits and '_' in service names.",
+      "input": {
+        "compact": "svc_2:read"
+      },
+      "expected": {
+        "result": "valid",
+        "canonical": {
+          "type": "https://metacraft-labs.com/authz/svc_2",
+          "actions": [
+            "read"
+          ]
+        }
+      }
+    },
+    {
+      "id": "grammar-021",
+      "section": "2.5",
+      "rationale": "§2.1 and §2.5: '*' may stand for a middle segment",
+      "mutation": "Admit '*' only as the last segment of a pattern.",
+      "input": {
+        "compact": "files.object:read:org_8f3/*/obj_1"
+      },
+      "expected": {
+        "result": "valid",
+        "canonical": {
+          "type": "https://metacraft-labs.com/authz/files",
+          "actions": [
+            "read"
+          ],
+          "object_type": "object",
+          "resources": [
+            "org_8f3/*/obj_1"
+          ]
+        }
+      }
+    },
+    {
+      "id": "grammar-022",
+      "section": "2.1",
+      "rationale": "§2.1: an action is required",
+      "mutation": "Default a missing action to read.",
+      "input": {
+        "compact": "git"
+      },
+      "expected": {
+        "result": "refused"
+      }
+    },
+    {
+      "id": "grammar-023",
+      "section": "2.1",
+      "rationale": "§2.1: an empty action is refused",
+      "mutation": "Default an empty action to read.",
+      "input": {
+        "compact": "git:"
+      },
+      "expected": {
+        "result": "refused"
+      }
+    },
+    {
+      "id": "grammar-024",
+      "section": "2.1",
+      "rationale": "§2.1: an action outside the eight and the write alias is refused",
+      "mutation": "Accept any lower-case word as an action.",
+      "input": {
+        "compact": "git:approve"
+      },
+      "expected": {
+        "result": "refused"
+      }
+    },
+    {
+      "id": "grammar-025",
+      "section": "2.1",
+      "rationale": "§2.1: action words are lower case",
+      "mutation": "Compare action words case-insensitively.",
+      "input": {
+        "compact": "git:Read"
+      },
+      "expected": {
+        "result": "refused"
+      }
+    },
+    {
+      "id": "grammar-026",
+      "section": "2.1",
+      "rationale": "§2.1: a service name is lower case",
+      "mutation": "Lower-case the service name before matching it.",
+      "input": {
+        "compact": "Git:read"
+      },
+      "expected": {
+        "result": "refused"
+      }
+    },
+    {
+      "id": "grammar-027",
+      "section": "2.1",
+      "rationale": "§2.1: a name starts with a letter",
+      "mutation": "Let a name start with a digit.",
+      "input": {
+        "compact": "2git:read"
+      },
+      "expected": {
+        "result": "refused"
+      }
+    },
+    {
+      "id": "grammar-028",
+      "section": "2.1",
+      "rationale": "§2.1: a name starts with a letter, not '_'",
+      "mutation": "Let a name start with '_'.",
+      "input": {
+        "compact": "_git:read"
+      },
+      "expected": {
+        "result": "refused"
+      }
+    },
+    {
+      "id": "grammar-029",
+      "section": "2.1",
+      "rationale": "§2.1: '-' is not allowed in a name",
+      "mutation": "Admit '-' in names.",
+      "input": {
+        "compact": "git-hub:read"
+      },
+      "expected": {
+        "result": "refused"
+      }
+    },
+    {
+      "id": "grammar-030",
+      "section": "2.1",
+      "rationale": "§2.1: an empty object type part is refused",
+      "mutation": "Skip empty object type parts.",
+      "input": {
+        "compact": "git..repo:read"
+      },
+      "expected": {
+        "result": "refused"
+      }
+    },
+    {
+      "id": "grammar-031",
+      "section": "2.1",
+      "rationale": "§2.1: a trailing '.' leaves an empty object type part",
+      "mutation": "Ignore a trailing '.' after the service name.",
+      "input": {
+        "compact": "git.:read"
+      },
+      "expected": {
+        "result": "refused"
+      }
+    },
+    {
+      "id": "grammar-032",
+      "section": "2.1",
+      "rationale": "§2.1: an object type part is a lower-case name",
+      "mutation": "Lower-case object type parts before matching them.",
+      "input": {
+        "compact": "git.Repo:read"
+      },
+      "expected": {
+        "result": "refused"
+      }
+    },
+    {
+      "id": "grammar-033",
+      "section": "2.1",
+      "rationale": "§2.1: an empty resource is refused",
+      "mutation": "Treat an empty resource as an absent one.",
+      "input": {
+        "compact": "git.repo:read:"
+      },
+      "expected": {
+        "result": "refused"
+      }
+    },
+    {
+      "id": "grammar-034",
+      "section": "2.4",
+      "rationale": "§2.4 rule 3: the tenant segment is never '*'",
+      "mutation": "Let the tenant segment be '*'.",
+      "input": {
+        "compact": "git.repo:read:*"
+      },
+      "expected": {
+        "result": "refused"
+      }
+    },
+    {
+      "id": "grammar-035",
+      "section": "2.4",
+      "rationale": "§2.4 rule 3: no pattern crosses a tenant, even with a fixed segment after it",
+      "mutation": "Refuse a '*' tenant only when it is the whole resource.",
+      "input": {
+        "compact": "git.repo:read:*/col_2a91"
+      },
+      "expected": {
+        "result": "refused"
+      }
+    },
+    {
+      "id": "grammar-036",
+      "section": "2.1",
+      "rationale": "§2.1: a segment is never empty",
+      "mutation": "Ignore a trailing '/' in a resource.",
+      "input": {
+        "compact": "git.repo:read:org_8f3/"
+      },
+      "expected": {
+        "result": "refused"
+      }
+    },
+    {
+      "id": "grammar-037",
+      "section": "2.1",
+      "rationale": "§2.1: an empty middle segment is refused",
+      "mutation": "Collapse '//' into one '/'.",
+      "input": {
+        "compact": "git.repo:read:org_8f3//col"
+      },
+      "expected": {
+        "result": "refused"
+      }
+    },
+    {
+      "id": "grammar-038",
+      "section": "2.5",
+      "rationale": "§2.1 and §2.5: '*' is a whole segment; '**' is neither an identifier nor '*'",
+      "mutation": "Treat any run of '*' as a wildcard segment.",
+      "input": {
+        "compact": "git.repo:read:org_8f3/**"
+      },
+      "expected": {
+        "result": "refused"
+      }
+    },
+    {
+      "id": "grammar-039",
+      "section": "2.5",
+      "rationale": "§2.5: '*' is a whole segment, never part of one",
+      "mutation": "Let '*' end a segment as a suffix wildcard.",
+      "input": {
+        "compact": "git.repo:read:org_8f3/col*"
+      },
+      "expected": {
+        "result": "refused"
+      }
+    },
+    {
+      "id": "grammar-040",
+      "section": "2.1",
+      "rationale": "§2.1: ':' is not an idchar",
+      "mutation": "Split on the first three ':' only and keep the rest in the resource.",
+      "input": {
+        "compact": "git.repo:read:org_8f3/col:x"
+      },
+      "expected": {
+        "result": "refused"
+      }
+    },
+    {
+      "id": "grammar-041",
+      "section": "2.1",
+      "rationale": "§2.1: whitespace is refused anywhere",
+      "mutation": "Admit whitespace inside a resource.",
+      "input": {
+        "compact": "git.repo:read:org 8f3"
+      },
+      "expected": {
+        "result": "refused"
+      }
+    },
+    {
+      "id": "grammar-042",
+      "section": "2.1",
+      "rationale": "§2.1: leading whitespace is refused, never trimmed",
+      "mutation": "Trim leading whitespace before parsing.",
+      "input": {
+        "compact": " git:read"
+      },
+      "expected": {
+        "result": "refused"
+      }
+    },
+    {
+      "id": "grammar-043",
+      "section": "2.1",
+      "rationale": "§2.1: trailing whitespace is refused, never trimmed",
+      "mutation": "Trim trailing whitespace before parsing.",
+      "input": {
+        "compact": "git:read "
+      },
+      "expected": {
+        "result": "refused"
+      }
+    },
+    {
+      "id": "grammar-044",
+      "section": "2.1",
+      "rationale": "§2.1: a resource is followed only by a filter",
+      "mutation": "Ignore text after a third ':'.",
+      "input": {
+        "compact": "git:read:org_8f3:extra"
+      },
+      "expected": {
+        "result": "refused"
+      }
+    },
+    {
+      "id": "grammar-045",
+      "section": "2.1",
+      "rationale": "§2.1: a filter attribute needs at least one value",
+      "mutation": "Let a filter attribute with no value mean any value.",
+      "input": {
+        "compact": "codetracer.trace:read:org_8f3[environment=]"
+      },
+      "expected": {
+        "result": "refused"
+      }
+    },
+    {
+      "id": "grammar-046",
+      "section": "2.1",
+      "rationale": "§2.1: a filter needs an attribute name",
+      "mutation": "Skip a filter term that has no attribute name.",
+      "input": {
+        "compact": "codetracer.trace:read:org_8f3[=development]"
+      },
+      "expected": {
+        "result": "refused"
+      }
+    },
+    {
+      "id": "grammar-047",
+      "section": "2.1",
+      "rationale": "§2.1: an empty filter is refused",
+      "mutation": "Treat an empty filter as no filter.",
+      "input": {
+        "compact": "codetracer.trace:read:org_8f3[]"
+      },
+      "expected": {
+        "result": "refused"
+      }
+    },
+    {
+      "id": "grammar-048",
+      "section": "2.1",
+      "rationale": "§2.1: a filter attribute is a lower-case name",
+      "mutation": "Lower-case filter attribute names before matching them.",
+      "input": {
+        "compact": "codetracer.trace:read:org_8f3[Environment=development]"
+      },
+      "expected": {
+        "result": "refused"
+      }
+    },
+    {
+      "id": "grammar-049",
+      "section": "2.1",
+      "rationale": "§2.1: a filter value is an identifier, never '*'",
+      "mutation": "Admit '*' as a filter value meaning any value.",
+      "input": {
+        "compact": "codetracer.trace:read:org_8f3[environment=*]"
+      },
+      "expected": {
+        "result": "refused"
+      }
+    },
+    {
+      "id": "grammar-050",
+      "section": "2.1",
+      "rationale": "§2.1: an unterminated filter is refused",
+      "mutation": "Accept a filter with no closing ']'.",
+      "input": {
+        "compact": "codetracer.trace:read:org_8f3[environment=development"
+      },
+      "expected": {
+        "result": "refused"
+      }
+    },
+    {
+      "id": "grammar-051",
+      "section": "2.1",
+      "rationale": "§2.1: a trailing ';' leaves an empty filter term",
+      "mutation": "Ignore an empty filter term after ';'.",
+      "input": {
+        "compact": "codetracer.trace:read:org_8f3[environment=development;]"
+      },
+      "expected": {
+        "result": "refused"
+      }
+    },
+    {
+      "id": "grammar-052",
+      "section": "2.1",
+      "rationale": "§2.1: a trailing '|' leaves an empty value",
+      "mutation": "Ignore an empty value after '|'.",
+      "input": {
+        "compact": "codetracer.trace:read:org_8f3[environment=development|]"
+      },
+      "expected": {
+        "result": "refused"
+      }
+    },
+    {
+      "id": "grammar-053",
+      "section": "2.1",
+      "rationale": "§2.1: a compact string names exactly one action",
+      "mutation": "Split the action on ',' and accept several actions.",
+      "input": {
+        "compact": "git:read,update"
+      },
+      "expected": {
+        "result": "refused"
+      }
+    },
+    {
+      "id": "grammar-054",
+      "section": "2.2",
+      "rationale": "§2.1 and §2.2: a space separates compact strings in a scope claim, never inside one",
+      "mutation": "Split the input on whitespace and parse each part as an entry.",
+      "input": {
+        "compact": "git:read:org_8f3 git:update:org_8f3"
+      },
+      "expected": {
+        "result": "refused"
+      }
+    },
+    {
+      "id": "grammar-055",
+      "section": "2.1",
+      "rationale": "§2.1: the empty string is refused",
+      "mutation": "Treat the empty string as no entry instead of refusing it.",
+      "input": {
+        "compact": ""
+      },
+      "expected": {
+        "result": "refused"
+      }
+    }
+  ]
+}

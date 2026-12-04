@@ -1,0 +1,294 @@
+{
+  "suite": "challenge",
+  "vectors": [
+    {
+      "id": "challenge-001",
+      "section": "6.1",
+      "rationale": "§6.1: the challenge and the problem document name the smallest entry covering the request",
+      "mutation": "Build required_scope without the request's resource.",
+      "input": {
+        "problem_type": "https://api.example.test/git/problems/insufficient-scope",
+        "request": {
+          "service": "git",
+          "object_type": "repo",
+          "action": "update",
+          "resources": [
+            "org_8f3/col_2a91"
+          ]
+        }
+      },
+      "expected": {
+        "www_authenticate": "Bearer error=\"insufficient_scope\", scope=\"git.repo:update:org_8f3/col_2a91\"",
+        "problem": {
+          "type": "https://api.example.test/git/problems/insufficient-scope",
+          "status": 403,
+          "required_scope": "git.repo:update:org_8f3/col_2a91",
+          "required_authorization_details": {
+            "type": "https://metacraft-labs.com/authz/git",
+            "actions": [
+              "update"
+            ],
+            "object_type": "repo",
+            "resources": [
+              "org_8f3/col_2a91"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": "challenge-002",
+      "section": "6.1",
+      "rationale": "§6.1: a request naming the organisation requires an entry for the organisation",
+      "mutation": "Append '/*' to a resource that is only a tenant in required_scope.",
+      "input": {
+        "problem_type": "https://api.example.test/git/problems/insufficient-scope",
+        "request": {
+          "service": "git",
+          "object_type": "repo",
+          "action": "create",
+          "resources": [
+            "org_8f3"
+          ]
+        }
+      },
+      "expected": {
+        "www_authenticate": "Bearer error=\"insufficient_scope\", scope=\"git.repo:create:org_8f3\"",
+        "problem": {
+          "type": "https://api.example.test/git/problems/insufficient-scope",
+          "status": 403,
+          "required_scope": "git.repo:create:org_8f3",
+          "required_authorization_details": {
+            "type": "https://metacraft-labs.com/authz/git",
+            "actions": [
+              "create"
+            ],
+            "object_type": "repo",
+            "resources": [
+              "org_8f3"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": "challenge-003",
+      "section": "6.1",
+      "rationale": "§6.1: pay is marked for approval per call",
+      "mutation": "Omit approval for pay.",
+      "input": {
+        "problem_type": "https://api.example.test/billing/problems/insufficient-scope",
+        "request": {
+          "service": "billing",
+          "object_type": "subscription",
+          "action": "pay",
+          "resources": [
+            "cus_41c"
+          ]
+        }
+      },
+      "expected": {
+        "www_authenticate": "Bearer error=\"insufficient_scope\", scope=\"billing.subscription:pay:cus_41c\"",
+        "problem": {
+          "type": "https://api.example.test/billing/problems/insufficient-scope",
+          "status": 403,
+          "required_scope": "billing.subscription:pay:cus_41c",
+          "required_authorization_details": {
+            "type": "https://metacraft-labs.com/authz/billing",
+            "actions": [
+              "pay"
+            ],
+            "object_type": "subscription",
+            "resources": [
+              "cus_41c"
+            ]
+          },
+          "approval": "per_call"
+        }
+      }
+    },
+    {
+      "id": "challenge-004",
+      "section": "6.1",
+      "rationale": "§6.1: send is marked for approval per call",
+      "mutation": "Omit approval for send.",
+      "input": {
+        "problem_type": "https://api.example.test/mail/problems/insufficient-scope",
+        "request": {
+          "service": "mail",
+          "object_type": "message",
+          "action": "send",
+          "resources": [
+            "org_8f3/msg_1"
+          ]
+        }
+      },
+      "expected": {
+        "www_authenticate": "Bearer error=\"insufficient_scope\", scope=\"mail.message:send:org_8f3/msg_1\"",
+        "problem": {
+          "type": "https://api.example.test/mail/problems/insufficient-scope",
+          "status": 403,
+          "required_scope": "mail.message:send:org_8f3/msg_1",
+          "required_authorization_details": {
+            "type": "https://metacraft-labs.com/authz/mail",
+            "actions": [
+              "send"
+            ],
+            "object_type": "message",
+            "resources": [
+              "org_8f3/msg_1"
+            ]
+          },
+          "approval": "per_call"
+        }
+      }
+    },
+    {
+      "id": "challenge-005",
+      "section": "6.1",
+      "rationale": "§6.1: publish is marked for approval per call",
+      "mutation": "Omit approval for publish.",
+      "input": {
+        "problem_type": "https://api.example.test/codetracer/problems/insufficient-scope",
+        "request": {
+          "service": "codetracer",
+          "object_type": "trace",
+          "action": "publish",
+          "resources": [
+            "org_8f3/tr_1"
+          ]
+        }
+      },
+      "expected": {
+        "www_authenticate": "Bearer error=\"insufficient_scope\", scope=\"codetracer.trace:publish:org_8f3/tr_1\"",
+        "problem": {
+          "type": "https://api.example.test/codetracer/problems/insufficient-scope",
+          "status": 403,
+          "required_scope": "codetracer.trace:publish:org_8f3/tr_1",
+          "required_authorization_details": {
+            "type": "https://metacraft-labs.com/authz/codetracer",
+            "actions": [
+              "publish"
+            ],
+            "object_type": "trace",
+            "resources": [
+              "org_8f3/tr_1"
+            ]
+          },
+          "approval": "per_call"
+        }
+      }
+    },
+    {
+      "id": "challenge-006",
+      "section": "6.1",
+      "rationale": "§6.1: a filter refusal names the attributes, never their values, and the required scope carries no filter",
+      "mutation": "Put the admitted values of the failing attribute in the required scope's filter.",
+      "input": {
+        "problem_type": "https://api.example.test/codetracer/problems/insufficient-scope",
+        "request": {
+          "service": "codetracer",
+          "object_type": "trace",
+          "action": "read",
+          "resources": [
+            "org_8f3/tr_prod"
+          ]
+        },
+        "filter_mismatch": [
+          "environment"
+        ]
+      },
+      "expected": {
+        "www_authenticate": "Bearer error=\"insufficient_scope\", scope=\"codetracer.trace:read:org_8f3/tr_prod\"",
+        "problem": {
+          "type": "https://api.example.test/codetracer/problems/insufficient-scope",
+          "status": 403,
+          "required_scope": "codetracer.trace:read:org_8f3/tr_prod",
+          "required_authorization_details": {
+            "type": "https://metacraft-labs.com/authz/codetracer",
+            "actions": [
+              "read"
+            ],
+            "object_type": "trace",
+            "resources": [
+              "org_8f3/tr_prod"
+            ]
+          },
+          "filter_mismatch": [
+            "environment"
+          ]
+        }
+      }
+    },
+    {
+      "id": "challenge-007",
+      "section": "6.1",
+      "rationale": "§6.1: the object type keeps every dotted part",
+      "mutation": "Keep only the first dotted part of the object type in required_scope.",
+      "input": {
+        "problem_type": "https://api.example.test/isonim/problems/insufficient-scope",
+        "request": {
+          "service": "isonim",
+          "object_type": "app.secret",
+          "action": "delete",
+          "resources": [
+            "iso_7/app_1/sec_2"
+          ]
+        }
+      },
+      "expected": {
+        "www_authenticate": "Bearer error=\"insufficient_scope\", scope=\"isonim.app.secret:delete:iso_7/app_1/sec_2\"",
+        "problem": {
+          "type": "https://api.example.test/isonim/problems/insufficient-scope",
+          "status": 403,
+          "required_scope": "isonim.app.secret:delete:iso_7/app_1/sec_2",
+          "required_authorization_details": {
+            "type": "https://metacraft-labs.com/authz/isonim",
+            "actions": [
+              "delete"
+            ],
+            "object_type": "app.secret",
+            "resources": [
+              "iso_7/app_1/sec_2"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": "challenge-008",
+      "section": "6.1",
+      "rationale": "§6.1: admin is not a held action, so the refusal carries no approval member",
+      "mutation": "Mark admin for approval per call as well.",
+      "input": {
+        "problem_type": "https://api.example.test/git/problems/insufficient-scope",
+        "request": {
+          "service": "git",
+          "object_type": "repo",
+          "action": "admin",
+          "resources": [
+            "org_8f3/col_1"
+          ]
+        }
+      },
+      "expected": {
+        "www_authenticate": "Bearer error=\"insufficient_scope\", scope=\"git.repo:admin:org_8f3/col_1\"",
+        "problem": {
+          "type": "https://api.example.test/git/problems/insufficient-scope",
+          "status": 403,
+          "required_scope": "git.repo:admin:org_8f3/col_1",
+          "required_authorization_details": {
+            "type": "https://metacraft-labs.com/authz/git",
+            "actions": [
+              "admin"
+            ],
+            "object_type": "repo",
+            "resources": [
+              "org_8f3/col_1"
+            ]
+          }
+        }
+      }
+    }
+  ]
+}

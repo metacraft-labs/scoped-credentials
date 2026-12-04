@@ -1,0 +1,36 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Insufficient-scope problem document",
+  "description": "The RFC 9457 problem document of an insufficient-scope refusal, with its extension members (docs/semantics.md §6.1). RFC 9457's own members are allowed; the extension members are constrained here.",
+  "type": "object",
+  "required": [
+    "type",
+    "status",
+    "required_scope",
+    "required_authorization_details"
+  ],
+  "properties": {
+    "type": { "type": "string", "pattern": "/insufficient-scope$" },
+    "status": { "const": 403 },
+    "title": { "type": "string" },
+    "detail": { "type": "string" },
+    "instance": { "type": "string" },
+    "required_scope": {
+      "description": "The smallest entry that covers the request, in compact form, with no filter.",
+      "allOf": [
+        { "$ref": "compact-entry.schema.json" },
+        { "not": { "pattern": "\\[" } },
+        { "not": { "pattern": "^[^:]*:write(:|$)" } }
+      ]
+    },
+    "required_authorization_details": { "$ref": "canonical-entry.schema.json" },
+    "approval": { "const": "per_call" },
+    "filter_mismatch": {
+      "description": "Attribute names only, never their values.",
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": { "$ref": "canonical-entry.schema.json#/$defs/name" }
+    }
+  }
+}

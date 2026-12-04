@@ -1,0 +1,1454 @@
+{
+  "suite": "jwt",
+  "vectors": [
+    {
+      "id": "jwt-001",
+      "section": "5",
+      "rationale": "§5 and §4.1: a token signed by a cached key, within its lifetime, with jti, parent_jti and act, is valid",
+      "mutation": "Drop parent_jti from a valid result.",
+      "input": {
+        "token": "eyJhbGciOiJSUzI1NiIsInR5cCI6ImF0K2p3dCIsImtpZCI6InNjb3BlZC1jcmVkZW50aWFscy1jb3JwdXMtdGVzdC0xIn0.eyJpc3MiOiJodHRwczovL2lzc3Vlci5jb3JwdXMuaW52YWxpZCIsInN1YiI6InVzZXItMSIsImF1ZCI6WyJodHRwczovL2FwaS5leGFtcGxlLnRlc3QvZ2l0Il0sImlhdCI6MTkwMDAwMDAwMCwibmJmIjoxOTAwMDAwMDAwLCJleHAiOjE5MDAwMDA5MDAsImp0aSI6Imp0aS1jaGlsZC0xIiwicGFyZW50X2p0aSI6Imp0aS1wYXJlbnQtMSIsImFjdCI6eyJzdWIiOiJicm9rZXItMSJ9LCJhdXRob3JpemF0aW9uX2RldGFpbHMiOlt7InR5cGUiOiJodHRwczovL21ldGFjcmFmdC1sYWJzLmNvbS9hdXRoei9naXQiLCJhY3Rpb25zIjpbInJlYWQiXSwib2JqZWN0X3R5cGUiOiJyZXBvIiwicmVzb3VyY2VzIjpbIm9yZ184ZjMvY29sXzJhOTEiXX1dfQ.LQ3iqa6D980b6V5w9EKDtTgVrDUgC-OJgS5tYNpYM3EceN7X3tvxH3644kmG5HRhdWicJiDzf9yD3bnywDtnL-k1NxOROU4hh8h6pQHFbkZrgUhtDJpsPLGMQalKbeHW6KLuXavbZjK5lohN1YG0h65tx3g6HyomkrgdvHWgyzqhfNIzs6y606YU1pOulUZljnpZYUr_9Sl8suYYf-mUfSew9qAl8sxh-PcTO8lmSRJFopBL4vF0jjNiKZGUM7wkxYnO4tUJFFykxej8cXQjIVCvIlXfnxeaZul7QLuPmRbAcsX2kV04mk1aDSG6fCkMLFDudzFZOzDvACER77-QUQ",
+        "now": 1900000300,
+        "verifier": {
+          "issuer": "https://issuer.corpus.invalid",
+          "audience": "https://api.example.test/git",
+          "skew": 60,
+          "max_act_depth": 4,
+          "algorithms": [
+            "RS256"
+          ],
+          "profile": "test",
+          "registry": [
+            "git"
+          ]
+        },
+        "key_set": {
+          "cached": "corpus-set-1",
+          "fetched_at": 1900000000,
+          "cache_period": 3600,
+          "last_refetch_at": null,
+          "refetch_min_interval": 60,
+          "publisher": "corpus-set-1"
+        }
+      },
+      "expected": {
+        "result": "valid",
+        "jti": "jti-child-1",
+        "parent_jti": "jti-parent-1",
+        "actor_chain": [
+          "broker-1"
+        ],
+        "entries": [
+          {
+            "type": "https://metacraft-labs.com/authz/git",
+            "actions": [
+              "read"
+            ],
+            "object_type": "repo",
+            "resources": [
+              "org_8f3/col_2a91"
+            ]
+          }
+        ],
+        "refetches": 0
+      }
+    },
+    {
+      "id": "jwt-002",
+      "section": "2.2",
+      "rationale": "§2.2 and §5 step 5: a scope claim of compact strings canonicalizes, merging entries that differ only in action",
+      "mutation": "Keep scope-claim entries that differ only in action as separate objects.",
+      "input": {
+        "token": "eyJhbGciOiJSUzI1NiIsInR5cCI6ImF0K2p3dCIsImtpZCI6InNjb3BlZC1jcmVkZW50aWFscy1jb3JwdXMtdGVzdC0xIn0.eyJpc3MiOiJodHRwczovL2lzc3Vlci5jb3JwdXMuaW52YWxpZCIsInN1YiI6InVzZXItMSIsImF1ZCI6WyJodHRwczovL2FwaS5leGFtcGxlLnRlc3QvZ2l0Il0sImlhdCI6MTkwMDAwMDAwMCwibmJmIjoxOTAwMDAwMDAwLCJleHAiOjE5MDAwMDA5MDAsImp0aSI6Imp0aS1jaGlsZC0xIiwicGFyZW50X2p0aSI6Imp0aS1wYXJlbnQtMSIsImFjdCI6eyJzdWIiOiJicm9rZXItMSJ9LCJzY29wZSI6ImdpdC5yZXBvOnJlYWQ6b3JnXzhmMy9jb2xfMmE5MSBnaXQucmVwbzp1cGRhdGU6b3JnXzhmMy9jb2xfMmE5MSJ9.kEnIV7xcV0U87-9r_TcH9xu5NfvtoYU8FKfmfEQrspLjoBJCi_9jAn-xe-NqoZTpDdu_5pLiw3vcqfNGggnx09apDy4diesuJAct6yU-ZFSzSsCjYFpclNJ0-VBCdEGAOKYzRs2Xv5-QFkaKOL9kv4GdvTck5ejZuQEyYCdIt7pg-5ZqwgLY7yx1MgqQgpUnwjHuZoYCPVy4uPecaaU5gHPGa9uZpyXOb2Vxyzg6f5mPx8S917JRb-S0TQSOlZ0exaqKvTAeZEVMJNPUwZdtm4o3piO6pC9gXjx2ERrNi4im67dT5KsduZW_SCjB9njAi0-y0MZ0-TAJcCMog6M2hA",
+        "now": 1900000300,
+        "verifier": {
+          "issuer": "https://issuer.corpus.invalid",
+          "audience": "https://api.example.test/git",
+          "skew": 60,
+          "max_act_depth": 4,
+          "algorithms": [
+            "RS256"
+          ],
+          "profile": "test",
+          "registry": [
+            "git"
+          ]
+        },
+        "key_set": {
+          "cached": "corpus-set-1",
+          "fetched_at": 1900000000,
+          "cache_period": 3600,
+          "last_refetch_at": null,
+          "refetch_min_interval": 60,
+          "publisher": "corpus-set-1"
+        }
+      },
+      "expected": {
+        "result": "valid",
+        "jti": "jti-child-1",
+        "parent_jti": "jti-parent-1",
+        "actor_chain": [
+          "broker-1"
+        ],
+        "entries": [
+          {
+            "type": "https://metacraft-labs.com/authz/git",
+            "actions": [
+              "read",
+              "update"
+            ],
+            "object_type": "repo",
+            "resources": [
+              "org_8f3/col_2a91"
+            ]
+          }
+        ],
+        "refetches": 0
+      }
+    },
+    {
+      "id": "jwt-003",
+      "section": "4.1",
+      "rationale": "§4.1: exactly one of authorization_details and scope is present",
+      "mutation": "Read authorization_details and ignore the scope claim when both are present.",
+      "input": {
+        "token": "eyJhbGciOiJSUzI1NiIsInR5cCI6ImF0K2p3dCIsImtpZCI6InNjb3BlZC1jcmVkZW50aWFscy1jb3JwdXMtdGVzdC0xIn0.eyJpc3MiOiJodHRwczovL2lzc3Vlci5jb3JwdXMuaW52YWxpZCIsInN1YiI6InVzZXItMSIsImF1ZCI6WyJodHRwczovL2FwaS5leGFtcGxlLnRlc3QvZ2l0Il0sImlhdCI6MTkwMDAwMDAwMCwibmJmIjoxOTAwMDAwMDAwLCJleHAiOjE5MDAwMDA5MDAsImp0aSI6Imp0aS1jaGlsZC0xIiwicGFyZW50X2p0aSI6Imp0aS1wYXJlbnQtMSIsImFjdCI6eyJzdWIiOiJicm9rZXItMSJ9LCJhdXRob3JpemF0aW9uX2RldGFpbHMiOlt7InR5cGUiOiJodHRwczovL21ldGFjcmFmdC1sYWJzLmNvbS9hdXRoei9naXQiLCJhY3Rpb25zIjpbInJlYWQiXSwib2JqZWN0X3R5cGUiOiJyZXBvIiwicmVzb3VyY2VzIjpbIm9yZ184ZjMvY29sXzJhOTEiXX1dLCJzY29wZSI6ImdpdDpyZWFkIn0.K5n3spWQHjIgNeJJZgoAyYUlgf9dF5A2bIb1NzDXdvJRHECC6j_sTh3Vq72fdn1nQul3KukcLGJrAz7xdoUoSVCw8jIU5zq-c9YCahxzu82qO93l5wdnB30dFjNPsHTcpJL-HFPK9PovSZ2AerIVheXqUEeGNHJBvMwdmAFWShgaYXnwL9DInHTSnj_PzxGn1Wb4ll20FwVQd1-tAPh2Eq0lXnHoCCxx08ZgEoJdjp5JQuMFPxJ-_6dGgI_tOT2VEGLJgPLouOpB_vLpd223_2ZDGpJccsxb0kbtSn4KLB4azCVq8gCcv7BD8D9VBKhcyVO9qKV-5wWdUQWJP5Gb5A",
+        "now": 1900000300,
+        "verifier": {
+          "issuer": "https://issuer.corpus.invalid",
+          "audience": "https://api.example.test/git",
+          "skew": 60,
+          "max_act_depth": 4,
+          "algorithms": [
+            "RS256"
+          ],
+          "profile": "test",
+          "registry": [
+            "git"
+          ]
+        },
+        "key_set": {
+          "cached": "corpus-set-1",
+          "fetched_at": 1900000000,
+          "cache_period": 3600,
+          "last_refetch_at": null,
+          "refetch_min_interval": 60,
+          "publisher": "corpus-set-1"
+        }
+      },
+      "expected": {
+        "result": "refused",
+        "reason": "entries_in_both_claims"
+      }
+    },
+    {
+      "id": "jwt-004",
+      "section": "4.1",
+      "rationale": "§4.1: a token narrowed from nothing has no parent_jti and no act, and the actor chain is empty",
+      "mutation": "Refuse a token that carries no act claim.",
+      "input": {
+        "token": "eyJhbGciOiJSUzI1NiIsInR5cCI6ImF0K2p3dCIsImtpZCI6InNjb3BlZC1jcmVkZW50aWFscy1jb3JwdXMtdGVzdC0xIn0.eyJpc3MiOiJodHRwczovL2lzc3Vlci5jb3JwdXMuaW52YWxpZCIsInN1YiI6InVzZXItMSIsImF1ZCI6WyJodHRwczovL2FwaS5leGFtcGxlLnRlc3QvZ2l0Il0sImlhdCI6MTkwMDAwMDAwMCwibmJmIjoxOTAwMDAwMDAwLCJleHAiOjE5MDAwMDA5MDAsImp0aSI6Imp0aS1jaGlsZC0xIiwiYXV0aG9yaXphdGlvbl9kZXRhaWxzIjpbeyJ0eXBlIjoiaHR0cHM6Ly9tZXRhY3JhZnQtbGFicy5jb20vYXV0aHovZ2l0IiwiYWN0aW9ucyI6WyJyZWFkIl0sIm9iamVjdF90eXBlIjoicmVwbyIsInJlc291cmNlcyI6WyJvcmdfOGYzL2NvbF8yYTkxIl19XX0.VoEVeKrG2p5iOUSd9vbw7xU5cg3q_4PFdeHGj9X-5N2zfuRO-51-lRblbipW-c_me4W2yZWl3i8XeJjKxStXhv-CkEcJLIq6USwo8c1aQ3ql1mvcXQbH1noemFE9zhDC_-R9-9_JXUxGk2j_lu23xqobwJWD8Tx1Ar1VNp7uX5vCMhs3Lgz5KPNlrn5S8_dciwbiHcpzqKfgW-rFsQmwpk92plCw_k8VBD2n2rCpKDXHco2xLQYUg09rv4VRK1VSKlI-zvkoVp1DCWE7W8WNtIlxhpEEi_ZwigQ2v01xbCV5RCETnbO89LJX-8jH6K-9n1qhXe0HxQhm6MalIJ6dfw",
+        "now": 1900000300,
+        "verifier": {
+          "issuer": "https://issuer.corpus.invalid",
+          "audience": "https://api.example.test/git",
+          "skew": 60,
+          "max_act_depth": 4,
+          "algorithms": [
+            "RS256"
+          ],
+          "profile": "test",
+          "registry": [
+            "git"
+          ]
+        },
+        "key_set": {
+          "cached": "corpus-set-1",
+          "fetched_at": 1900000000,
+          "cache_period": 3600,
+          "last_refetch_at": null,
+          "refetch_min_interval": 60,
+          "publisher": "corpus-set-1"
+        }
+      },
+      "expected": {
+        "result": "valid",
+        "jti": "jti-child-1",
+        "parent_jti": null,
+        "actor_chain": [],
+        "entries": [
+          {
+            "type": "https://metacraft-labs.com/authz/git",
+            "actions": [
+              "read"
+            ],
+            "object_type": "repo",
+            "resources": [
+              "org_8f3/col_2a91"
+            ]
+          }
+        ],
+        "refetches": 0
+      }
+    },
+    {
+      "id": "jwt-005",
+      "section": "5",
+      "rationale": "§5 step 3: a token is refused once now reaches exp plus the skew",
+      "mutation": "Refuse only when now is strictly after exp plus the skew.",
+      "input": {
+        "token": "eyJhbGciOiJSUzI1NiIsInR5cCI6ImF0K2p3dCIsImtpZCI6InNjb3BlZC1jcmVkZW50aWFscy1jb3JwdXMtdGVzdC0xIn0.eyJpc3MiOiJodHRwczovL2lzc3Vlci5jb3JwdXMuaW52YWxpZCIsInN1YiI6InVzZXItMSIsImF1ZCI6WyJodHRwczovL2FwaS5leGFtcGxlLnRlc3QvZ2l0Il0sImlhdCI6MTkwMDAwMDAwMCwibmJmIjoxOTAwMDAwMDAwLCJleHAiOjE5MDAwMDA5MDAsImp0aSI6Imp0aS1jaGlsZC0xIiwicGFyZW50X2p0aSI6Imp0aS1wYXJlbnQtMSIsImFjdCI6eyJzdWIiOiJicm9rZXItMSJ9LCJhdXRob3JpemF0aW9uX2RldGFpbHMiOlt7InR5cGUiOiJodHRwczovL21ldGFjcmFmdC1sYWJzLmNvbS9hdXRoei9naXQiLCJhY3Rpb25zIjpbInJlYWQiXSwib2JqZWN0X3R5cGUiOiJyZXBvIiwicmVzb3VyY2VzIjpbIm9yZ184ZjMvY29sXzJhOTEiXX1dfQ.LQ3iqa6D980b6V5w9EKDtTgVrDUgC-OJgS5tYNpYM3EceN7X3tvxH3644kmG5HRhdWicJiDzf9yD3bnywDtnL-k1NxOROU4hh8h6pQHFbkZrgUhtDJpsPLGMQalKbeHW6KLuXavbZjK5lohN1YG0h65tx3g6HyomkrgdvHWgyzqhfNIzs6y606YU1pOulUZljnpZYUr_9Sl8suYYf-mUfSew9qAl8sxh-PcTO8lmSRJFopBL4vF0jjNiKZGUM7wkxYnO4tUJFFykxej8cXQjIVCvIlXfnxeaZul7QLuPmRbAcsX2kV04mk1aDSG6fCkMLFDudzFZOzDvACER77-QUQ",
+        "now": 1900000960,
+        "verifier": {
+          "issuer": "https://issuer.corpus.invalid",
+          "audience": "https://api.example.test/git",
+          "skew": 60,
+          "max_act_depth": 4,
+          "algorithms": [
+            "RS256"
+          ],
+          "profile": "test",
+          "registry": [
+            "git"
+          ]
+        },
+        "key_set": {
+          "cached": "corpus-set-1",
+          "fetched_at": 1900000000,
+          "cache_period": 3600,
+          "last_refetch_at": null,
+          "refetch_min_interval": 60,
+          "publisher": "corpus-set-1"
+        }
+      },
+      "expected": {
+        "result": "refused",
+        "reason": "expired"
+      }
+    },
+    {
+      "id": "jwt-006",
+      "section": "5",
+      "rationale": "§5 step 3: a token is still valid one second before exp plus the skew",
+      "mutation": "Refuse once now reaches exp, ignoring the skew.",
+      "input": {
+        "token": "eyJhbGciOiJSUzI1NiIsInR5cCI6ImF0K2p3dCIsImtpZCI6InNjb3BlZC1jcmVkZW50aWFscy1jb3JwdXMtdGVzdC0xIn0.eyJpc3MiOiJodHRwczovL2lzc3Vlci5jb3JwdXMuaW52YWxpZCIsInN1YiI6InVzZXItMSIsImF1ZCI6WyJodHRwczovL2FwaS5leGFtcGxlLnRlc3QvZ2l0Il0sImlhdCI6MTkwMDAwMDAwMCwibmJmIjoxOTAwMDAwMDAwLCJleHAiOjE5MDAwMDA5MDAsImp0aSI6Imp0aS1jaGlsZC0xIiwicGFyZW50X2p0aSI6Imp0aS1wYXJlbnQtMSIsImFjdCI6eyJzdWIiOiJicm9rZXItMSJ9LCJhdXRob3JpemF0aW9uX2RldGFpbHMiOlt7InR5cGUiOiJodHRwczovL21ldGFjcmFmdC1sYWJzLmNvbS9hdXRoei9naXQiLCJhY3Rpb25zIjpbInJlYWQiXSwib2JqZWN0X3R5cGUiOiJyZXBvIiwicmVzb3VyY2VzIjpbIm9yZ184ZjMvY29sXzJhOTEiXX1dfQ.LQ3iqa6D980b6V5w9EKDtTgVrDUgC-OJgS5tYNpYM3EceN7X3tvxH3644kmG5HRhdWicJiDzf9yD3bnywDtnL-k1NxOROU4hh8h6pQHFbkZrgUhtDJpsPLGMQalKbeHW6KLuXavbZjK5lohN1YG0h65tx3g6HyomkrgdvHWgyzqhfNIzs6y606YU1pOulUZljnpZYUr_9Sl8suYYf-mUfSew9qAl8sxh-PcTO8lmSRJFopBL4vF0jjNiKZGUM7wkxYnO4tUJFFykxej8cXQjIVCvIlXfnxeaZul7QLuPmRbAcsX2kV04mk1aDSG6fCkMLFDudzFZOzDvACER77-QUQ",
+        "now": 1900000959,
+        "verifier": {
+          "issuer": "https://issuer.corpus.invalid",
+          "audience": "https://api.example.test/git",
+          "skew": 60,
+          "max_act_depth": 4,
+          "algorithms": [
+            "RS256"
+          ],
+          "profile": "test",
+          "registry": [
+            "git"
+          ]
+        },
+        "key_set": {
+          "cached": "corpus-set-1",
+          "fetched_at": 1900000000,
+          "cache_period": 3600,
+          "last_refetch_at": null,
+          "refetch_min_interval": 60,
+          "publisher": "corpus-set-1"
+        }
+      },
+      "expected": {
+        "result": "valid",
+        "jti": "jti-child-1",
+        "parent_jti": "jti-parent-1",
+        "actor_chain": [
+          "broker-1"
+        ],
+        "entries": [
+          {
+            "type": "https://metacraft-labs.com/authz/git",
+            "actions": [
+              "read"
+            ],
+            "object_type": "repo",
+            "resources": [
+              "org_8f3/col_2a91"
+            ]
+          }
+        ],
+        "refetches": 0
+      }
+    },
+    {
+      "id": "jwt-007",
+      "section": "5",
+      "rationale": "§5 step 3: a token is refused before nbf minus the skew",
+      "mutation": "Ignore nbf when validating a token.",
+      "input": {
+        "token": "eyJhbGciOiJSUzI1NiIsInR5cCI6ImF0K2p3dCIsImtpZCI6InNjb3BlZC1jcmVkZW50aWFscy1jb3JwdXMtdGVzdC0xIn0.eyJpc3MiOiJodHRwczovL2lzc3Vlci5jb3JwdXMuaW52YWxpZCIsInN1YiI6InVzZXItMSIsImF1ZCI6WyJodHRwczovL2FwaS5leGFtcGxlLnRlc3QvZ2l0Il0sImlhdCI6MTkwMDAwMDAwMCwibmJmIjoxOTAwMDAwMzYxLCJleHAiOjE5MDAwMDA5MDAsImp0aSI6Imp0aS1jaGlsZC0xIiwicGFyZW50X2p0aSI6Imp0aS1wYXJlbnQtMSIsImFjdCI6eyJzdWIiOiJicm9rZXItMSJ9LCJhdXRob3JpemF0aW9uX2RldGFpbHMiOlt7InR5cGUiOiJodHRwczovL21ldGFjcmFmdC1sYWJzLmNvbS9hdXRoei9naXQiLCJhY3Rpb25zIjpbInJlYWQiXSwib2JqZWN0X3R5cGUiOiJyZXBvIiwicmVzb3VyY2VzIjpbIm9yZ184ZjMvY29sXzJhOTEiXX1dfQ.TWKj4ojcIlr626EFnL21WnbiRNAen54ANJeuMm9KbKDVv6XDsXECkFOLI9GEnTnYjfidxBwIs2GenarzDolggNqVyReG51bej1yBZRhZiMAD0po-LieDe2HYKpXirCn6iQZfZsdUp3M5RYuWEDu6GLnVBsjpxAEtPvKevrh4iV5U91u_Vj3mpU_doqZqX3pIyXGiU9KJgCEUDmJ8bFcTRslq-Bt7g8uNrHktL_hPg2RmZcg_2Q69g0cug4sZGgmZLh5KExY6uyoDhgc6rP6RyL4hGBXAcOTvJ4sIvLNqhdMvImmfc0KCM5O18EKnNpJq0X7wpWWxTZVnk2kmuoJXCQ",
+        "now": 1900000300,
+        "verifier": {
+          "issuer": "https://issuer.corpus.invalid",
+          "audience": "https://api.example.test/git",
+          "skew": 60,
+          "max_act_depth": 4,
+          "algorithms": [
+            "RS256"
+          ],
+          "profile": "test",
+          "registry": [
+            "git"
+          ]
+        },
+        "key_set": {
+          "cached": "corpus-set-1",
+          "fetched_at": 1900000000,
+          "cache_period": 3600,
+          "last_refetch_at": null,
+          "refetch_min_interval": 60,
+          "publisher": "corpus-set-1"
+        }
+      },
+      "expected": {
+        "result": "refused",
+        "reason": "not_yet_valid"
+      }
+    },
+    {
+      "id": "jwt-008",
+      "section": "5",
+      "rationale": "§5 step 3: a token is valid at exactly nbf minus the skew",
+      "mutation": "Refuse a token unless now is strictly after nbf minus the skew.",
+      "input": {
+        "token": "eyJhbGciOiJSUzI1NiIsInR5cCI6ImF0K2p3dCIsImtpZCI6InNjb3BlZC1jcmVkZW50aWFscy1jb3JwdXMtdGVzdC0xIn0.eyJpc3MiOiJodHRwczovL2lzc3Vlci5jb3JwdXMuaW52YWxpZCIsInN1YiI6InVzZXItMSIsImF1ZCI6WyJodHRwczovL2FwaS5leGFtcGxlLnRlc3QvZ2l0Il0sImlhdCI6MTkwMDAwMDAwMCwibmJmIjoxOTAwMDAwMzYwLCJleHAiOjE5MDAwMDA5MDAsImp0aSI6Imp0aS1jaGlsZC0xIiwicGFyZW50X2p0aSI6Imp0aS1wYXJlbnQtMSIsImFjdCI6eyJzdWIiOiJicm9rZXItMSJ9LCJhdXRob3JpemF0aW9uX2RldGFpbHMiOlt7InR5cGUiOiJodHRwczovL21ldGFjcmFmdC1sYWJzLmNvbS9hdXRoei9naXQiLCJhY3Rpb25zIjpbInJlYWQiXSwib2JqZWN0X3R5cGUiOiJyZXBvIiwicmVzb3VyY2VzIjpbIm9yZ184ZjMvY29sXzJhOTEiXX1dfQ.J4wHLZMofVdW4jXuejcb5DpSjRa9nAjmtlRyxXQwlqdP5lLKUXKaynqEiEyi8dSx9SHDa0mGK83w6pWvBpzR9x9pAS7KhDMWzxIIAUbvt5COmqjIMjDWtfo1IWEk9bPKsQYmDRPqKb610SPj2WoGU3LU5WBGni0I9ar6gf49KT2ZKJp2W7_1xyhjLCsWxdF0rwrwW8h90xkXVeqN9RqiZgJfJYS_I_wW7wbHXsjwYYYdqWzV_RqBpNshfIaKYPPJMBUDqn2RaBv3cots6YWOdwnq-BWveQ1YG-n920qtRvdEn9HwUndon5aqAiJi_CrKh8x6rLg0i8iWwprzFv6Yiw",
+        "now": 1900000300,
+        "verifier": {
+          "issuer": "https://issuer.corpus.invalid",
+          "audience": "https://api.example.test/git",
+          "skew": 60,
+          "max_act_depth": 4,
+          "algorithms": [
+            "RS256"
+          ],
+          "profile": "test",
+          "registry": [
+            "git"
+          ]
+        },
+        "key_set": {
+          "cached": "corpus-set-1",
+          "fetched_at": 1900000000,
+          "cache_period": 3600,
+          "last_refetch_at": null,
+          "refetch_min_interval": 60,
+          "publisher": "corpus-set-1"
+        }
+      },
+      "expected": {
+        "result": "valid",
+        "jti": "jti-child-1",
+        "parent_jti": "jti-parent-1",
+        "actor_chain": [
+          "broker-1"
+        ],
+        "entries": [
+          {
+            "type": "https://metacraft-labs.com/authz/git",
+            "actions": [
+              "read"
+            ],
+            "object_type": "repo",
+            "resources": [
+              "org_8f3/col_2a91"
+            ]
+          }
+        ],
+        "refetches": 0
+      }
+    },
+    {
+      "id": "jwt-009",
+      "section": "5",
+      "rationale": "§5 step 3: a token issued later than now plus the skew is refused",
+      "mutation": "Ignore iat when validating a token.",
+      "input": {
+        "token": "eyJhbGciOiJSUzI1NiIsInR5cCI6ImF0K2p3dCIsImtpZCI6InNjb3BlZC1jcmVkZW50aWFscy1jb3JwdXMtdGVzdC0xIn0.eyJpc3MiOiJodHRwczovL2lzc3Vlci5jb3JwdXMuaW52YWxpZCIsInN1YiI6InVzZXItMSIsImF1ZCI6WyJodHRwczovL2FwaS5leGFtcGxlLnRlc3QvZ2l0Il0sImlhdCI6MTkwMDAwMDM2MSwiZXhwIjoxOTAwMDAxMjAwLCJqdGkiOiJqdGktY2hpbGQtMSIsInBhcmVudF9qdGkiOiJqdGktcGFyZW50LTEiLCJhY3QiOnsic3ViIjoiYnJva2VyLTEifSwiYXV0aG9yaXphdGlvbl9kZXRhaWxzIjpbeyJ0eXBlIjoiaHR0cHM6Ly9tZXRhY3JhZnQtbGFicy5jb20vYXV0aHovZ2l0IiwiYWN0aW9ucyI6WyJyZWFkIl0sIm9iamVjdF90eXBlIjoicmVwbyIsInJlc291cmNlcyI6WyJvcmdfOGYzL2NvbF8yYTkxIl19XX0.dXPGNzg6NWRWkeohvvK5zL_qGGRRKhMVlb1bEB9lUe5STHu3qpeVNLnCiGVmSyyrC85FkuR_Z4d1_VzmwvNAAkjGzaOWChcrHPXzBiL9JA1JmJcmM8oYAW2rYpr8wLGgUlfsTyG8BwwV8z59ywW7YEsngFRC5XzAswsmrb5DFCB5Ml7TsEcQ91ArZR9ZMwJA2iubnpGjl0-UWVgEVglScs4Ou9AojgzN2DCBxzqz6l4RZBe7frpEKsg03lKsUG7HO5eVnqs0FKp1-IeRK7YjNTRV7jjIYSvAc7FofIHeZlfYcTAIrCSEfAeGm2Z2IzOEwAeZTfd_zFPunow26jA0Lw",
+        "now": 1900000300,
+        "verifier": {
+          "issuer": "https://issuer.corpus.invalid",
+          "audience": "https://api.example.test/git",
+          "skew": 60,
+          "max_act_depth": 4,
+          "algorithms": [
+            "RS256"
+          ],
+          "profile": "test",
+          "registry": [
+            "git"
+          ]
+        },
+        "key_set": {
+          "cached": "corpus-set-1",
+          "fetched_at": 1900000000,
+          "cache_period": 3600,
+          "last_refetch_at": null,
+          "refetch_min_interval": 60,
+          "publisher": "corpus-set-1"
+        }
+      },
+      "expected": {
+        "result": "refused",
+        "reason": "issued_in_future"
+      }
+    },
+    {
+      "id": "jwt-010",
+      "section": "5",
+      "rationale": "§5 step 3: aud must include the verifier's audience",
+      "mutation": "Ignore aud when validating a token.",
+      "input": {
+        "token": "eyJhbGciOiJSUzI1NiIsInR5cCI6ImF0K2p3dCIsImtpZCI6InNjb3BlZC1jcmVkZW50aWFscy1jb3JwdXMtdGVzdC0xIn0.eyJpc3MiOiJodHRwczovL2lzc3Vlci5jb3JwdXMuaW52YWxpZCIsInN1YiI6InVzZXItMSIsImF1ZCI6WyJodHRwczovL2FwaS5leGFtcGxlLnRlc3QvYmlsbGluZyJdLCJpYXQiOjE5MDAwMDAwMDAsIm5iZiI6MTkwMDAwMDAwMCwiZXhwIjoxOTAwMDAwOTAwLCJqdGkiOiJqdGktY2hpbGQtMSIsInBhcmVudF9qdGkiOiJqdGktcGFyZW50LTEiLCJhY3QiOnsic3ViIjoiYnJva2VyLTEifSwiYXV0aG9yaXphdGlvbl9kZXRhaWxzIjpbeyJ0eXBlIjoiaHR0cHM6Ly9tZXRhY3JhZnQtbGFicy5jb20vYXV0aHovZ2l0IiwiYWN0aW9ucyI6WyJyZWFkIl0sIm9iamVjdF90eXBlIjoicmVwbyIsInJlc291cmNlcyI6WyJvcmdfOGYzL2NvbF8yYTkxIl19XX0.v8H5NdIcvhi7yLCTh9ZCNER139zGrCMmg74U1dbbouCKSjGUSIu7_qQPO-hOZ5CXTDFW3FXYUhFaYIgHQfReSwgCNa41M1lywlxMhezITORG-IWrRhi4rC7NRYG3u9SNoWqMhgi0na9Uxccdpqlvpg5Sxc9BDHuPbZe3DTM7NvhN8MsoESQKa2L7hUwfCiIzco0tHwNL3uCI9k8Wy_XE1UjMXIeMy66IzRBR8CHq9BOTU9yUzZrrEDPEs-3QHitUhAhNgi8sHl5HXlnzuUOGJr-h5Oc6yJZY2BWyBKh7MHmT8YZhkD2xOyXe3gOTEDWcv5z3mhaEcvBacpFu7WNBug",
+        "now": 1900000300,
+        "verifier": {
+          "issuer": "https://issuer.corpus.invalid",
+          "audience": "https://api.example.test/git",
+          "skew": 60,
+          "max_act_depth": 4,
+          "algorithms": [
+            "RS256"
+          ],
+          "profile": "test",
+          "registry": [
+            "git"
+          ]
+        },
+        "key_set": {
+          "cached": "corpus-set-1",
+          "fetched_at": 1900000000,
+          "cache_period": 3600,
+          "last_refetch_at": null,
+          "refetch_min_interval": 60,
+          "publisher": "corpus-set-1"
+        }
+      },
+      "expected": {
+        "result": "refused",
+        "reason": "wrong_audience"
+      }
+    },
+    {
+      "id": "jwt-011",
+      "section": "5",
+      "rationale": "§5 step 3 and §4.1: aud may be a single string",
+      "mutation": "Require aud to be an array.",
+      "input": {
+        "token": "eyJhbGciOiJSUzI1NiIsInR5cCI6ImF0K2p3dCIsImtpZCI6InNjb3BlZC1jcmVkZW50aWFscy1jb3JwdXMtdGVzdC0xIn0.eyJpc3MiOiJodHRwczovL2lzc3Vlci5jb3JwdXMuaW52YWxpZCIsInN1YiI6InVzZXItMSIsImF1ZCI6Imh0dHBzOi8vYXBpLmV4YW1wbGUudGVzdC9naXQiLCJpYXQiOjE5MDAwMDAwMDAsIm5iZiI6MTkwMDAwMDAwMCwiZXhwIjoxOTAwMDAwOTAwLCJqdGkiOiJqdGktY2hpbGQtMSIsInBhcmVudF9qdGkiOiJqdGktcGFyZW50LTEiLCJhY3QiOnsic3ViIjoiYnJva2VyLTEifSwiYXV0aG9yaXphdGlvbl9kZXRhaWxzIjpbeyJ0eXBlIjoiaHR0cHM6Ly9tZXRhY3JhZnQtbGFicy5jb20vYXV0aHovZ2l0IiwiYWN0aW9ucyI6WyJyZWFkIl0sIm9iamVjdF90eXBlIjoicmVwbyIsInJlc291cmNlcyI6WyJvcmdfOGYzL2NvbF8yYTkxIl19XX0.NZjmll6UqW_alX2UYGGlSxtMfnwAejIaaCJsSgh7wc0Khhey6w_rpq_pRjjG9luH0uci9xw_ufEJsdPz_Y_SdviipSlno9CG9H_nMJS3Ds4EObuXeA3eBOli8FMhH1LC8IUU8OntqWbjv2OI3iMQStdJ7z9OiZ6gzNQZtLih_BGpgcDxfyEvLvDM8116cZ_x3IoOaHul4tMI0ZtueMwtEnSQzqnKByn1OEV60GWsDzpXcm48Gpkjd_XnGAAH55Kn6Mtc2HfgARBAQf7tpH3ZUyjJKtWZ-HjlMSOOdPrdDWWwOUi1zhwykpgT5L1T6IxkgiBhqaUQez_ujQB-XIJx1w",
+        "now": 1900000300,
+        "verifier": {
+          "issuer": "https://issuer.corpus.invalid",
+          "audience": "https://api.example.test/git",
+          "skew": 60,
+          "max_act_depth": 4,
+          "algorithms": [
+            "RS256"
+          ],
+          "profile": "test",
+          "registry": [
+            "git"
+          ]
+        },
+        "key_set": {
+          "cached": "corpus-set-1",
+          "fetched_at": 1900000000,
+          "cache_period": 3600,
+          "last_refetch_at": null,
+          "refetch_min_interval": 60,
+          "publisher": "corpus-set-1"
+        }
+      },
+      "expected": {
+        "result": "valid",
+        "jti": "jti-child-1",
+        "parent_jti": "jti-parent-1",
+        "actor_chain": [
+          "broker-1"
+        ],
+        "entries": [
+          {
+            "type": "https://metacraft-labs.com/authz/git",
+            "actions": [
+              "read"
+            ],
+            "object_type": "repo",
+            "resources": [
+              "org_8f3/col_2a91"
+            ]
+          }
+        ],
+        "refetches": 0
+      }
+    },
+    {
+      "id": "jwt-012",
+      "section": "5",
+      "rationale": "§5 step 3 and §4.1: a token naming several audiences, the verifier's among them, is valid",
+      "mutation": "Require aud to name the verifier's audience and nothing else.",
+      "input": {
+        "token": "eyJhbGciOiJSUzI1NiIsInR5cCI6ImF0K2p3dCIsImtpZCI6InNjb3BlZC1jcmVkZW50aWFscy1jb3JwdXMtdGVzdC0xIn0.eyJpc3MiOiJodHRwczovL2lzc3Vlci5jb3JwdXMuaW52YWxpZCIsInN1YiI6InVzZXItMSIsImF1ZCI6WyJodHRwczovL2FwaS5leGFtcGxlLnRlc3QvYmlsbGluZyIsImh0dHBzOi8vYXBpLmV4YW1wbGUudGVzdC9naXQiXSwiaWF0IjoxOTAwMDAwMDAwLCJuYmYiOjE5MDAwMDAwMDAsImV4cCI6MTkwMDAwMDkwMCwianRpIjoianRpLWNoaWxkLTEiLCJwYXJlbnRfanRpIjoianRpLXBhcmVudC0xIiwiYWN0Ijp7InN1YiI6ImJyb2tlci0xIn0sImF1dGhvcml6YXRpb25fZGV0YWlscyI6W3sidHlwZSI6Imh0dHBzOi8vbWV0YWNyYWZ0LWxhYnMuY29tL2F1dGh6L2dpdCIsImFjdGlvbnMiOlsicmVhZCJdLCJvYmplY3RfdHlwZSI6InJlcG8iLCJyZXNvdXJjZXMiOlsib3JnXzhmMy9jb2xfMmE5MSJdfV19.EfUKXmHEGet8W4HwFrDJYHvW2PiccKQ5c6q-U0oh6W-wbgC9pPsADaJj0IQ2McnvHHz2dya2xHouhvOLC6uFXJ5v7dRSj-droa1ZR4ww230yZerap5_R-5XTihfeloc7lHnXcYmervaiAPzVm3DnlQwvihajn56uJQVOdZ7OhHrewFFHPBcMxDWZWGeWpoKh2GllhnygS9BlPtxs18_Os0FDxlisqxH-avvoFWRWO4gAV9N6P2psb2gJ8BEXVoHb5MopFXidmFbMzPTgNXGWPLL0yI32_zYtEEbI8jd67Fz2ehhSsx9PC0xG-KLEWBFGDqQF5d5NdHwMQ5cTKIG3ag",
+        "now": 1900000300,
+        "verifier": {
+          "issuer": "https://issuer.corpus.invalid",
+          "audience": "https://api.example.test/git",
+          "skew": 60,
+          "max_act_depth": 4,
+          "algorithms": [
+            "RS256"
+          ],
+          "profile": "test",
+          "registry": [
+            "git"
+          ]
+        },
+        "key_set": {
+          "cached": "corpus-set-1",
+          "fetched_at": 1900000000,
+          "cache_period": 3600,
+          "last_refetch_at": null,
+          "refetch_min_interval": 60,
+          "publisher": "corpus-set-1"
+        }
+      },
+      "expected": {
+        "result": "valid",
+        "jti": "jti-child-1",
+        "parent_jti": "jti-parent-1",
+        "actor_chain": [
+          "broker-1"
+        ],
+        "entries": [
+          {
+            "type": "https://metacraft-labs.com/authz/git",
+            "actions": [
+              "read"
+            ],
+            "object_type": "repo",
+            "resources": [
+              "org_8f3/col_2a91"
+            ]
+          }
+        ],
+        "refetches": 0
+      }
+    },
+    {
+      "id": "jwt-013",
+      "section": "5",
+      "rationale": "§5 step 3: iss must equal the configured issuer",
+      "mutation": "Ignore iss when validating a token.",
+      "input": {
+        "token": "eyJhbGciOiJSUzI1NiIsInR5cCI6ImF0K2p3dCIsImtpZCI6InNjb3BlZC1jcmVkZW50aWFscy1jb3JwdXMtdGVzdC0xIn0.eyJpc3MiOiJodHRwczovL290aGVyLWlzc3Vlci5jb3JwdXMuaW52YWxpZCIsInN1YiI6InVzZXItMSIsImF1ZCI6WyJodHRwczovL2FwaS5leGFtcGxlLnRlc3QvZ2l0Il0sImlhdCI6MTkwMDAwMDAwMCwibmJmIjoxOTAwMDAwMDAwLCJleHAiOjE5MDAwMDA5MDAsImp0aSI6Imp0aS1jaGlsZC0xIiwicGFyZW50X2p0aSI6Imp0aS1wYXJlbnQtMSIsImFjdCI6eyJzdWIiOiJicm9rZXItMSJ9LCJhdXRob3JpemF0aW9uX2RldGFpbHMiOlt7InR5cGUiOiJodHRwczovL21ldGFjcmFmdC1sYWJzLmNvbS9hdXRoei9naXQiLCJhY3Rpb25zIjpbInJlYWQiXSwib2JqZWN0X3R5cGUiOiJyZXBvIiwicmVzb3VyY2VzIjpbIm9yZ184ZjMvY29sXzJhOTEiXX1dfQ.cA9L_v1l1w-vzTO4_WqMqiphnNdpnvPQsnH4JadjedPqdJj55TkbVXrXq5G-X92T6ypL_i4XA3BQwTxR8C5mXxOrSvg7bWV7v2b_IBvkjQ9_pYVQvmdmNu8Z2vTXVBhPM-_pNejZzeUyt93nRGuUOllZu0fekb81JZqaExUlbWnskzw34L5UrRYGcdZhaCyHGiFhooYstaX066_G-q48FVFwX6UqD3t8X24n5u9DqJ7RgWFmHErWWAc4ltsKA9dC5gLhp3y5n9QZo2qQjkGzw_uFR__A7Vnmqt31Xgwzrt8_5HuMsGQPNe_p3YOnM0Rn48XKcp8YhoArkYb7NPp9Mg",
+        "now": 1900000300,
+        "verifier": {
+          "issuer": "https://issuer.corpus.invalid",
+          "audience": "https://api.example.test/git",
+          "skew": 60,
+          "max_act_depth": 4,
+          "algorithms": [
+            "RS256"
+          ],
+          "profile": "test",
+          "registry": [
+            "git"
+          ]
+        },
+        "key_set": {
+          "cached": "corpus-set-1",
+          "fetched_at": 1900000000,
+          "cache_period": 3600,
+          "last_refetch_at": null,
+          "refetch_min_interval": 60,
+          "publisher": "corpus-set-1"
+        }
+      },
+      "expected": {
+        "result": "refused",
+        "reason": "wrong_issuer"
+      }
+    },
+    {
+      "id": "jwt-014",
+      "section": "5",
+      "rationale": "§5 step 3 and §4.1: jti is required",
+      "mutation": "Treat jti as optional.",
+      "input": {
+        "token": "eyJhbGciOiJSUzI1NiIsInR5cCI6ImF0K2p3dCIsImtpZCI6InNjb3BlZC1jcmVkZW50aWFscy1jb3JwdXMtdGVzdC0xIn0.eyJpc3MiOiJodHRwczovL2lzc3Vlci5jb3JwdXMuaW52YWxpZCIsInN1YiI6InVzZXItMSIsImF1ZCI6WyJodHRwczovL2FwaS5leGFtcGxlLnRlc3QvZ2l0Il0sImlhdCI6MTkwMDAwMDAwMCwibmJmIjoxOTAwMDAwMDAwLCJleHAiOjE5MDAwMDA5MDAsInBhcmVudF9qdGkiOiJqdGktcGFyZW50LTEiLCJhY3QiOnsic3ViIjoiYnJva2VyLTEifSwiYXV0aG9yaXphdGlvbl9kZXRhaWxzIjpbeyJ0eXBlIjoiaHR0cHM6Ly9tZXRhY3JhZnQtbGFicy5jb20vYXV0aHovZ2l0IiwiYWN0aW9ucyI6WyJyZWFkIl0sIm9iamVjdF90eXBlIjoicmVwbyIsInJlc291cmNlcyI6WyJvcmdfOGYzL2NvbF8yYTkxIl19XX0.CgbHmsjyYK1GrNBwIXCIXwlCl8RVFrzoNLUAsFXAdQ-1KQJ2INi0S0eIarFSOkRUIuUJyfQsw1LgR_choje8bsrzqg6eZXDIeHDNvtZGqsufOsnBP2cLJcxxtjQaJLaNnWCQBLnF8PgPZOS1ATbj1teXVoiHNuDkUq3Iz7QtpL42oDMBnjIfNwIauRymh-pC4fNSsjlUZqrNnvJRN7hYlokB5ozzxeL1y7i_jBE9_9rO77P6VynMXpe1_A4mru5slCdPA2uHi_cxs8t2uW4eHefSj1jQ2JZPIDbmMMb1vmSrq0F_YeaP0lfncbJe48e_vYW20oo-ZCQRIjD0h7jV9w",
+        "now": 1900000300,
+        "verifier": {
+          "issuer": "https://issuer.corpus.invalid",
+          "audience": "https://api.example.test/git",
+          "skew": 60,
+          "max_act_depth": 4,
+          "algorithms": [
+            "RS256"
+          ],
+          "profile": "test",
+          "registry": [
+            "git"
+          ]
+        },
+        "key_set": {
+          "cached": "corpus-set-1",
+          "fetched_at": 1900000000,
+          "cache_period": 3600,
+          "last_refetch_at": null,
+          "refetch_min_interval": 60,
+          "publisher": "corpus-set-1"
+        }
+      },
+      "expected": {
+        "result": "refused",
+        "reason": "missing_jti"
+      }
+    },
+    {
+      "id": "jwt-015",
+      "section": "5",
+      "rationale": "§5 step 2: an unknown kid triggers one refetch; a key set that still lacks it refuses the token",
+      "mutation": "Report a kid still unknown after the refetch as bad_signature.",
+      "input": {
+        "token": "eyJhbGciOiJSUzI1NiIsInR5cCI6ImF0K2p3dCIsImtpZCI6InNjb3BlZC1jcmVkZW50aWFscy1jb3JwdXMtdGVzdC0yIn0.eyJpc3MiOiJodHRwczovL2lzc3Vlci5jb3JwdXMuaW52YWxpZCIsInN1YiI6InVzZXItMSIsImF1ZCI6WyJodHRwczovL2FwaS5leGFtcGxlLnRlc3QvZ2l0Il0sImlhdCI6MTkwMDAwMDAwMCwibmJmIjoxOTAwMDAwMDAwLCJleHAiOjE5MDAwMDA5MDAsImp0aSI6Imp0aS1jaGlsZC0xIiwicGFyZW50X2p0aSI6Imp0aS1wYXJlbnQtMSIsImFjdCI6eyJzdWIiOiJicm9rZXItMSJ9LCJhdXRob3JpemF0aW9uX2RldGFpbHMiOlt7InR5cGUiOiJodHRwczovL21ldGFjcmFmdC1sYWJzLmNvbS9hdXRoei9naXQiLCJhY3Rpb25zIjpbInJlYWQiXSwib2JqZWN0X3R5cGUiOiJyZXBvIiwicmVzb3VyY2VzIjpbIm9yZ184ZjMvY29sXzJhOTEiXX1dfQ.a8lujPWXSMFkRlFyre3kMltvlPg5rkIPp1FgPYNlRUoDf5-URb2SmK1ewtgTop5r5UEirqcBnZKDcFjnfaLbyTqnuP4O8wYCU9gQN3waEEQH7o7z9zk1zb6eFhAybuVYk0M6Ivaid630pfB3tOwghQXi8gh8iPT6hENMxMrd9K-FekgGFE37ncdyy2FYTEl0aXZoDME0uzAE6okwqYkbAWM8ns6vRL9oQRzi_pvd2q-9dUZtQYzOJdnwjt2cjqXFPq7CYJbbSwQmG3tcFoa0yQKCbqPTQUB1mAdNXSO0mbq16szP2gUoXrvPh9MNUOYrWPNBiF2VGkyna6KgI2C_2w",
+        "now": 1900000300,
+        "verifier": {
+          "issuer": "https://issuer.corpus.invalid",
+          "audience": "https://api.example.test/git",
+          "skew": 60,
+          "max_act_depth": 4,
+          "algorithms": [
+            "RS256"
+          ],
+          "profile": "test",
+          "registry": [
+            "git"
+          ]
+        },
+        "key_set": {
+          "cached": "corpus-set-1",
+          "fetched_at": 1900000000,
+          "cache_period": 3600,
+          "last_refetch_at": null,
+          "refetch_min_interval": 60,
+          "publisher": "corpus-set-1"
+        }
+      },
+      "expected": {
+        "result": "refused",
+        "reason": "unknown_key"
+      }
+    },
+    {
+      "id": "jwt-016",
+      "section": "5",
+      "rationale": "§5 step 2: an unknown kid triggers one refetch, and a rotated key found by it verifies the token",
+      "mutation": "Refuse an unknown kid without refetching the key set.",
+      "input": {
+        "token": "eyJhbGciOiJSUzI1NiIsInR5cCI6ImF0K2p3dCIsImtpZCI6InNjb3BlZC1jcmVkZW50aWFscy1jb3JwdXMtdGVzdC0yIn0.eyJpc3MiOiJodHRwczovL2lzc3Vlci5jb3JwdXMuaW52YWxpZCIsInN1YiI6InVzZXItMSIsImF1ZCI6WyJodHRwczovL2FwaS5leGFtcGxlLnRlc3QvZ2l0Il0sImlhdCI6MTkwMDAwMDAwMCwibmJmIjoxOTAwMDAwMDAwLCJleHAiOjE5MDAwMDA5MDAsImp0aSI6Imp0aS1jaGlsZC0xIiwicGFyZW50X2p0aSI6Imp0aS1wYXJlbnQtMSIsImFjdCI6eyJzdWIiOiJicm9rZXItMSJ9LCJhdXRob3JpemF0aW9uX2RldGFpbHMiOlt7InR5cGUiOiJodHRwczovL21ldGFjcmFmdC1sYWJzLmNvbS9hdXRoei9naXQiLCJhY3Rpb25zIjpbInJlYWQiXSwib2JqZWN0X3R5cGUiOiJyZXBvIiwicmVzb3VyY2VzIjpbIm9yZ184ZjMvY29sXzJhOTEiXX1dfQ.a8lujPWXSMFkRlFyre3kMltvlPg5rkIPp1FgPYNlRUoDf5-URb2SmK1ewtgTop5r5UEirqcBnZKDcFjnfaLbyTqnuP4O8wYCU9gQN3waEEQH7o7z9zk1zb6eFhAybuVYk0M6Ivaid630pfB3tOwghQXi8gh8iPT6hENMxMrd9K-FekgGFE37ncdyy2FYTEl0aXZoDME0uzAE6okwqYkbAWM8ns6vRL9oQRzi_pvd2q-9dUZtQYzOJdnwjt2cjqXFPq7CYJbbSwQmG3tcFoa0yQKCbqPTQUB1mAdNXSO0mbq16szP2gUoXrvPh9MNUOYrWPNBiF2VGkyna6KgI2C_2w",
+        "now": 1900000300,
+        "verifier": {
+          "issuer": "https://issuer.corpus.invalid",
+          "audience": "https://api.example.test/git",
+          "skew": 60,
+          "max_act_depth": 4,
+          "algorithms": [
+            "RS256"
+          ],
+          "profile": "test",
+          "registry": [
+            "git"
+          ]
+        },
+        "key_set": {
+          "cached": "corpus-set-1",
+          "fetched_at": 1900000000,
+          "cache_period": 3600,
+          "last_refetch_at": null,
+          "refetch_min_interval": 60,
+          "publisher": "corpus-set-2"
+        }
+      },
+      "expected": {
+        "result": "valid",
+        "jti": "jti-child-1",
+        "parent_jti": "jti-parent-1",
+        "actor_chain": [
+          "broker-1"
+        ],
+        "entries": [
+          {
+            "type": "https://metacraft-labs.com/authz/git",
+            "actions": [
+              "read"
+            ],
+            "object_type": "repo",
+            "resources": [
+              "org_8f3/col_2a91"
+            ]
+          }
+        ],
+        "refetches": 1
+      }
+    },
+    {
+      "id": "jwt-017",
+      "section": "5",
+      "rationale": "§5 step 2: the refetch for an unknown kid is rate-limited; within the interval none is made",
+      "mutation": "Refetch for an unknown kid whatever the time since the last refetch.",
+      "input": {
+        "token": "eyJhbGciOiJSUzI1NiIsInR5cCI6ImF0K2p3dCIsImtpZCI6InNjb3BlZC1jcmVkZW50aWFscy1jb3JwdXMtdGVzdC0yIn0.eyJpc3MiOiJodHRwczovL2lzc3Vlci5jb3JwdXMuaW52YWxpZCIsInN1YiI6InVzZXItMSIsImF1ZCI6WyJodHRwczovL2FwaS5leGFtcGxlLnRlc3QvZ2l0Il0sImlhdCI6MTkwMDAwMDAwMCwibmJmIjoxOTAwMDAwMDAwLCJleHAiOjE5MDAwMDA5MDAsImp0aSI6Imp0aS1jaGlsZC0xIiwicGFyZW50X2p0aSI6Imp0aS1wYXJlbnQtMSIsImFjdCI6eyJzdWIiOiJicm9rZXItMSJ9LCJhdXRob3JpemF0aW9uX2RldGFpbHMiOlt7InR5cGUiOiJodHRwczovL21ldGFjcmFmdC1sYWJzLmNvbS9hdXRoei9naXQiLCJhY3Rpb25zIjpbInJlYWQiXSwib2JqZWN0X3R5cGUiOiJyZXBvIiwicmVzb3VyY2VzIjpbIm9yZ184ZjMvY29sXzJhOTEiXX1dfQ.a8lujPWXSMFkRlFyre3kMltvlPg5rkIPp1FgPYNlRUoDf5-URb2SmK1ewtgTop5r5UEirqcBnZKDcFjnfaLbyTqnuP4O8wYCU9gQN3waEEQH7o7z9zk1zb6eFhAybuVYk0M6Ivaid630pfB3tOwghQXi8gh8iPT6hENMxMrd9K-FekgGFE37ncdyy2FYTEl0aXZoDME0uzAE6okwqYkbAWM8ns6vRL9oQRzi_pvd2q-9dUZtQYzOJdnwjt2cjqXFPq7CYJbbSwQmG3tcFoa0yQKCbqPTQUB1mAdNXSO0mbq16szP2gUoXrvPh9MNUOYrWPNBiF2VGkyna6KgI2C_2w",
+        "now": 1900000300,
+        "verifier": {
+          "issuer": "https://issuer.corpus.invalid",
+          "audience": "https://api.example.test/git",
+          "skew": 60,
+          "max_act_depth": 4,
+          "algorithms": [
+            "RS256"
+          ],
+          "profile": "test",
+          "registry": [
+            "git"
+          ]
+        },
+        "key_set": {
+          "cached": "corpus-set-1",
+          "fetched_at": 1900000000,
+          "cache_period": 3600,
+          "last_refetch_at": 1900000290,
+          "refetch_min_interval": 60,
+          "publisher": "corpus-set-2"
+        }
+      },
+      "expected": {
+        "result": "refused",
+        "reason": "unknown_key"
+      }
+    },
+    {
+      "id": "jwt-018",
+      "section": "5",
+      "rationale": "§5 step 2: after the cache period, with the issuer unreachable, the token is refused as unverifiable",
+      "mutation": "Keep trusting a stale cached key when the issuer cannot be reached.",
+      "input": {
+        "token": "eyJhbGciOiJSUzI1NiIsInR5cCI6ImF0K2p3dCIsImtpZCI6InNjb3BlZC1jcmVkZW50aWFscy1jb3JwdXMtdGVzdC0xIn0.eyJpc3MiOiJodHRwczovL2lzc3Vlci5jb3JwdXMuaW52YWxpZCIsInN1YiI6InVzZXItMSIsImF1ZCI6WyJodHRwczovL2FwaS5leGFtcGxlLnRlc3QvZ2l0Il0sImlhdCI6MTkwMDAwMDAwMCwibmJmIjoxOTAwMDAwMDAwLCJleHAiOjE5MDAwMDA5MDAsImp0aSI6Imp0aS1jaGlsZC0xIiwicGFyZW50X2p0aSI6Imp0aS1wYXJlbnQtMSIsImFjdCI6eyJzdWIiOiJicm9rZXItMSJ9LCJhdXRob3JpemF0aW9uX2RldGFpbHMiOlt7InR5cGUiOiJodHRwczovL21ldGFjcmFmdC1sYWJzLmNvbS9hdXRoei9naXQiLCJhY3Rpb25zIjpbInJlYWQiXSwib2JqZWN0X3R5cGUiOiJyZXBvIiwicmVzb3VyY2VzIjpbIm9yZ184ZjMvY29sXzJhOTEiXX1dfQ.LQ3iqa6D980b6V5w9EKDtTgVrDUgC-OJgS5tYNpYM3EceN7X3tvxH3644kmG5HRhdWicJiDzf9yD3bnywDtnL-k1NxOROU4hh8h6pQHFbkZrgUhtDJpsPLGMQalKbeHW6KLuXavbZjK5lohN1YG0h65tx3g6HyomkrgdvHWgyzqhfNIzs6y606YU1pOulUZljnpZYUr_9Sl8suYYf-mUfSew9qAl8sxh-PcTO8lmSRJFopBL4vF0jjNiKZGUM7wkxYnO4tUJFFykxej8cXQjIVCvIlXfnxeaZul7QLuPmRbAcsX2kV04mk1aDSG6fCkMLFDudzFZOzDvACER77-QUQ",
+        "now": 1900000300,
+        "verifier": {
+          "issuer": "https://issuer.corpus.invalid",
+          "audience": "https://api.example.test/git",
+          "skew": 60,
+          "max_act_depth": 4,
+          "algorithms": [
+            "RS256"
+          ],
+          "profile": "test",
+          "registry": [
+            "git"
+          ]
+        },
+        "key_set": {
+          "cached": "corpus-set-1",
+          "fetched_at": 1899996700,
+          "cache_period": 3600,
+          "last_refetch_at": null,
+          "refetch_min_interval": 60,
+          "publisher": null
+        }
+      },
+      "expected": {
+        "result": "refused",
+        "reason": "key_set_stale"
+      }
+    },
+    {
+      "id": "jwt-019",
+      "section": "5",
+      "rationale": "§5 step 2: after the cache period the key set is refreshed before use",
+      "mutation": "Refuse every token after the cache period without trying to refresh the key set.",
+      "input": {
+        "token": "eyJhbGciOiJSUzI1NiIsInR5cCI6ImF0K2p3dCIsImtpZCI6InNjb3BlZC1jcmVkZW50aWFscy1jb3JwdXMtdGVzdC0xIn0.eyJpc3MiOiJodHRwczovL2lzc3Vlci5jb3JwdXMuaW52YWxpZCIsInN1YiI6InVzZXItMSIsImF1ZCI6WyJodHRwczovL2FwaS5leGFtcGxlLnRlc3QvZ2l0Il0sImlhdCI6MTkwMDAwMDAwMCwibmJmIjoxOTAwMDAwMDAwLCJleHAiOjE5MDAwMDA5MDAsImp0aSI6Imp0aS1jaGlsZC0xIiwicGFyZW50X2p0aSI6Imp0aS1wYXJlbnQtMSIsImFjdCI6eyJzdWIiOiJicm9rZXItMSJ9LCJhdXRob3JpemF0aW9uX2RldGFpbHMiOlt7InR5cGUiOiJodHRwczovL21ldGFjcmFmdC1sYWJzLmNvbS9hdXRoei9naXQiLCJhY3Rpb25zIjpbInJlYWQiXSwib2JqZWN0X3R5cGUiOiJyZXBvIiwicmVzb3VyY2VzIjpbIm9yZ184ZjMvY29sXzJhOTEiXX1dfQ.LQ3iqa6D980b6V5w9EKDtTgVrDUgC-OJgS5tYNpYM3EceN7X3tvxH3644kmG5HRhdWicJiDzf9yD3bnywDtnL-k1NxOROU4hh8h6pQHFbkZrgUhtDJpsPLGMQalKbeHW6KLuXavbZjK5lohN1YG0h65tx3g6HyomkrgdvHWgyzqhfNIzs6y606YU1pOulUZljnpZYUr_9Sl8suYYf-mUfSew9qAl8sxh-PcTO8lmSRJFopBL4vF0jjNiKZGUM7wkxYnO4tUJFFykxej8cXQjIVCvIlXfnxeaZul7QLuPmRbAcsX2kV04mk1aDSG6fCkMLFDudzFZOzDvACER77-QUQ",
+        "now": 1900000300,
+        "verifier": {
+          "issuer": "https://issuer.corpus.invalid",
+          "audience": "https://api.example.test/git",
+          "skew": 60,
+          "max_act_depth": 4,
+          "algorithms": [
+            "RS256"
+          ],
+          "profile": "test",
+          "registry": [
+            "git"
+          ]
+        },
+        "key_set": {
+          "cached": "corpus-set-1",
+          "fetched_at": 1899996700,
+          "cache_period": 3600,
+          "last_refetch_at": null,
+          "refetch_min_interval": 60,
+          "publisher": "corpus-set-1"
+        }
+      },
+      "expected": {
+        "result": "valid",
+        "jti": "jti-child-1",
+        "parent_jti": "jti-parent-1",
+        "actor_chain": [
+          "broker-1"
+        ],
+        "entries": [
+          {
+            "type": "https://metacraft-labs.com/authz/git",
+            "actions": [
+              "read"
+            ],
+            "object_type": "repo",
+            "resources": [
+              "org_8f3/col_2a91"
+            ]
+          }
+        ],
+        "refetches": 1
+      }
+    },
+    {
+      "id": "jwt-020",
+      "section": "5",
+      "rationale": "§5 step 2: one second inside the cache period the cached key is trusted without a fetch",
+      "mutation": "Refetch the key set on every validation, so an unreachable issuer refuses the token.",
+      "input": {
+        "token": "eyJhbGciOiJSUzI1NiIsInR5cCI6ImF0K2p3dCIsImtpZCI6InNjb3BlZC1jcmVkZW50aWFscy1jb3JwdXMtdGVzdC0xIn0.eyJpc3MiOiJodHRwczovL2lzc3Vlci5jb3JwdXMuaW52YWxpZCIsInN1YiI6InVzZXItMSIsImF1ZCI6WyJodHRwczovL2FwaS5leGFtcGxlLnRlc3QvZ2l0Il0sImlhdCI6MTkwMDAwMDAwMCwibmJmIjoxOTAwMDAwMDAwLCJleHAiOjE5MDAwMDA5MDAsImp0aSI6Imp0aS1jaGlsZC0xIiwicGFyZW50X2p0aSI6Imp0aS1wYXJlbnQtMSIsImFjdCI6eyJzdWIiOiJicm9rZXItMSJ9LCJhdXRob3JpemF0aW9uX2RldGFpbHMiOlt7InR5cGUiOiJodHRwczovL21ldGFjcmFmdC1sYWJzLmNvbS9hdXRoei9naXQiLCJhY3Rpb25zIjpbInJlYWQiXSwib2JqZWN0X3R5cGUiOiJyZXBvIiwicmVzb3VyY2VzIjpbIm9yZ184ZjMvY29sXzJhOTEiXX1dfQ.LQ3iqa6D980b6V5w9EKDtTgVrDUgC-OJgS5tYNpYM3EceN7X3tvxH3644kmG5HRhdWicJiDzf9yD3bnywDtnL-k1NxOROU4hh8h6pQHFbkZrgUhtDJpsPLGMQalKbeHW6KLuXavbZjK5lohN1YG0h65tx3g6HyomkrgdvHWgyzqhfNIzs6y606YU1pOulUZljnpZYUr_9Sl8suYYf-mUfSew9qAl8sxh-PcTO8lmSRJFopBL4vF0jjNiKZGUM7wkxYnO4tUJFFykxej8cXQjIVCvIlXfnxeaZul7QLuPmRbAcsX2kV04mk1aDSG6fCkMLFDudzFZOzDvACER77-QUQ",
+        "now": 1900000300,
+        "verifier": {
+          "issuer": "https://issuer.corpus.invalid",
+          "audience": "https://api.example.test/git",
+          "skew": 60,
+          "max_act_depth": 4,
+          "algorithms": [
+            "RS256"
+          ],
+          "profile": "test",
+          "registry": [
+            "git"
+          ]
+        },
+        "key_set": {
+          "cached": "corpus-set-1",
+          "fetched_at": 1899996701,
+          "cache_period": 3600,
+          "last_refetch_at": null,
+          "refetch_min_interval": 60,
+          "publisher": null
+        }
+      },
+      "expected": {
+        "result": "valid",
+        "jti": "jti-child-1",
+        "parent_jti": "jti-parent-1",
+        "actor_chain": [
+          "broker-1"
+        ],
+        "entries": [
+          {
+            "type": "https://metacraft-labs.com/authz/git",
+            "actions": [
+              "read"
+            ],
+            "object_type": "repo",
+            "resources": [
+              "org_8f3/col_2a91"
+            ]
+          }
+        ],
+        "refetches": 0
+      }
+    },
+    {
+      "id": "jwt-021",
+      "section": "5",
+      "rationale": "§5 step 2: a verifier that never fetched the key set and cannot reach the issuer refuses every token",
+      "mutation": "Skip signature verification when no key set was ever fetched.",
+      "input": {
+        "token": "eyJhbGciOiJSUzI1NiIsInR5cCI6ImF0K2p3dCIsImtpZCI6InNjb3BlZC1jcmVkZW50aWFscy1jb3JwdXMtdGVzdC0xIn0.eyJpc3MiOiJodHRwczovL2lzc3Vlci5jb3JwdXMuaW52YWxpZCIsInN1YiI6InVzZXItMSIsImF1ZCI6WyJodHRwczovL2FwaS5leGFtcGxlLnRlc3QvZ2l0Il0sImlhdCI6MTkwMDAwMDAwMCwibmJmIjoxOTAwMDAwMDAwLCJleHAiOjE5MDAwMDA5MDAsImp0aSI6Imp0aS1jaGlsZC0xIiwicGFyZW50X2p0aSI6Imp0aS1wYXJlbnQtMSIsImFjdCI6eyJzdWIiOiJicm9rZXItMSJ9LCJhdXRob3JpemF0aW9uX2RldGFpbHMiOlt7InR5cGUiOiJodHRwczovL21ldGFjcmFmdC1sYWJzLmNvbS9hdXRoei9naXQiLCJhY3Rpb25zIjpbInJlYWQiXSwib2JqZWN0X3R5cGUiOiJyZXBvIiwicmVzb3VyY2VzIjpbIm9yZ184ZjMvY29sXzJhOTEiXX1dfQ.LQ3iqa6D980b6V5w9EKDtTgVrDUgC-OJgS5tYNpYM3EceN7X3tvxH3644kmG5HRhdWicJiDzf9yD3bnywDtnL-k1NxOROU4hh8h6pQHFbkZrgUhtDJpsPLGMQalKbeHW6KLuXavbZjK5lohN1YG0h65tx3g6HyomkrgdvHWgyzqhfNIzs6y606YU1pOulUZljnpZYUr_9Sl8suYYf-mUfSew9qAl8sxh-PcTO8lmSRJFopBL4vF0jjNiKZGUM7wkxYnO4tUJFFykxej8cXQjIVCvIlXfnxeaZul7QLuPmRbAcsX2kV04mk1aDSG6fCkMLFDudzFZOzDvACER77-QUQ",
+        "now": 1900000300,
+        "verifier": {
+          "issuer": "https://issuer.corpus.invalid",
+          "audience": "https://api.example.test/git",
+          "skew": 60,
+          "max_act_depth": 4,
+          "algorithms": [
+            "RS256"
+          ],
+          "profile": "test",
+          "registry": [
+            "git"
+          ]
+        },
+        "key_set": {
+          "cached": null,
+          "fetched_at": null,
+          "cache_period": 3600,
+          "last_refetch_at": null,
+          "refetch_min_interval": 60,
+          "publisher": null
+        }
+      },
+      "expected": {
+        "result": "refused",
+        "reason": "key_set_never_fetched"
+      }
+    },
+    {
+      "id": "jwt-022",
+      "section": "5",
+      "rationale": "§5 step 2: a verifier with no key set fetches it before its first validation",
+      "mutation": "Refuse every token until an earlier validation has fetched the key set.",
+      "input": {
+        "token": "eyJhbGciOiJSUzI1NiIsInR5cCI6ImF0K2p3dCIsImtpZCI6InNjb3BlZC1jcmVkZW50aWFscy1jb3JwdXMtdGVzdC0xIn0.eyJpc3MiOiJodHRwczovL2lzc3Vlci5jb3JwdXMuaW52YWxpZCIsInN1YiI6InVzZXItMSIsImF1ZCI6WyJodHRwczovL2FwaS5leGFtcGxlLnRlc3QvZ2l0Il0sImlhdCI6MTkwMDAwMDAwMCwibmJmIjoxOTAwMDAwMDAwLCJleHAiOjE5MDAwMDA5MDAsImp0aSI6Imp0aS1jaGlsZC0xIiwicGFyZW50X2p0aSI6Imp0aS1wYXJlbnQtMSIsImFjdCI6eyJzdWIiOiJicm9rZXItMSJ9LCJhdXRob3JpemF0aW9uX2RldGFpbHMiOlt7InR5cGUiOiJodHRwczovL21ldGFjcmFmdC1sYWJzLmNvbS9hdXRoei9naXQiLCJhY3Rpb25zIjpbInJlYWQiXSwib2JqZWN0X3R5cGUiOiJyZXBvIiwicmVzb3VyY2VzIjpbIm9yZ184ZjMvY29sXzJhOTEiXX1dfQ.LQ3iqa6D980b6V5w9EKDtTgVrDUgC-OJgS5tYNpYM3EceN7X3tvxH3644kmG5HRhdWicJiDzf9yD3bnywDtnL-k1NxOROU4hh8h6pQHFbkZrgUhtDJpsPLGMQalKbeHW6KLuXavbZjK5lohN1YG0h65tx3g6HyomkrgdvHWgyzqhfNIzs6y606YU1pOulUZljnpZYUr_9Sl8suYYf-mUfSew9qAl8sxh-PcTO8lmSRJFopBL4vF0jjNiKZGUM7wkxYnO4tUJFFykxej8cXQjIVCvIlXfnxeaZul7QLuPmRbAcsX2kV04mk1aDSG6fCkMLFDudzFZOzDvACER77-QUQ",
+        "now": 1900000300,
+        "verifier": {
+          "issuer": "https://issuer.corpus.invalid",
+          "audience": "https://api.example.test/git",
+          "skew": 60,
+          "max_act_depth": 4,
+          "algorithms": [
+            "RS256"
+          ],
+          "profile": "test",
+          "registry": [
+            "git"
+          ]
+        },
+        "key_set": {
+          "cached": null,
+          "fetched_at": null,
+          "cache_period": 3600,
+          "last_refetch_at": null,
+          "refetch_min_interval": 60,
+          "publisher": "corpus-set-1"
+        }
+      },
+      "expected": {
+        "result": "valid",
+        "jti": "jti-child-1",
+        "parent_jti": "jti-parent-1",
+        "actor_chain": [
+          "broker-1"
+        ],
+        "entries": [
+          {
+            "type": "https://metacraft-labs.com/authz/git",
+            "actions": [
+              "read"
+            ],
+            "object_type": "repo",
+            "resources": [
+              "org_8f3/col_2a91"
+            ]
+          }
+        ],
+        "refetches": 1
+      }
+    },
+    {
+      "id": "jwt-023",
+      "section": "5",
+      "rationale": "§5 step 4 and §4.1: the actor chain lists each nested act's sub, outermost first",
+      "mutation": "Report the actor chain innermost first.",
+      "input": {
+        "token": "eyJhbGciOiJSUzI1NiIsInR5cCI6ImF0K2p3dCIsImtpZCI6InNjb3BlZC1jcmVkZW50aWFscy1jb3JwdXMtdGVzdC0xIn0.eyJpc3MiOiJodHRwczovL2lzc3Vlci5jb3JwdXMuaW52YWxpZCIsInN1YiI6InVzZXItMSIsImF1ZCI6WyJodHRwczovL2FwaS5leGFtcGxlLnRlc3QvZ2l0Il0sImlhdCI6MTkwMDAwMDAwMCwibmJmIjoxOTAwMDAwMDAwLCJleHAiOjE5MDAwMDA5MDAsImp0aSI6Imp0aS1jaGlsZC0xIiwicGFyZW50X2p0aSI6Imp0aS1wYXJlbnQtMSIsImFjdCI6eyJzdWIiOiJicm9rZXItMiIsImFjdCI6eyJzdWIiOiJicm9rZXItMSJ9fSwiYXV0aG9yaXphdGlvbl9kZXRhaWxzIjpbeyJ0eXBlIjoiaHR0cHM6Ly9tZXRhY3JhZnQtbGFicy5jb20vYXV0aHovZ2l0IiwiYWN0aW9ucyI6WyJyZWFkIl0sIm9iamVjdF90eXBlIjoicmVwbyIsInJlc291cmNlcyI6WyJvcmdfOGYzL2NvbF8yYTkxIl19XX0.K2rtU1m8oFu0dNC_sXgvO3I7nfI45HeUvnFSQ06UPdw2QwENDTawY2QjpBaEPNeRPbT-yUv6YQvAMsmBcIwCA2dr3zAQu8eYmA8uyVyIRhX2B85TI5SYlGGExpO-wTOgI2eDBVOvku_lMH5CBNeCsVncxOBQp8QyvnLpQhz8TSSeLlXtDsxqleWj1mfijtWGyNe3X550IZffbliyptvxx_30vtX5fgSG3THhcwqE_9dXuX1b8b4kz5vkxhy3tLinhmT1d1mnAJQPjdckEOtgHPU57XGZaJPTq6V4Xq4p3ZiPhtxns64y2OqB8KYkEAFtqEUEDcXlNKu-deEVJU5NQA",
+        "now": 1900000300,
+        "verifier": {
+          "issuer": "https://issuer.corpus.invalid",
+          "audience": "https://api.example.test/git",
+          "skew": 60,
+          "max_act_depth": 4,
+          "algorithms": [
+            "RS256"
+          ],
+          "profile": "test",
+          "registry": [
+            "git"
+          ]
+        },
+        "key_set": {
+          "cached": "corpus-set-1",
+          "fetched_at": 1900000000,
+          "cache_period": 3600,
+          "last_refetch_at": null,
+          "refetch_min_interval": 60,
+          "publisher": "corpus-set-1"
+        }
+      },
+      "expected": {
+        "result": "valid",
+        "jti": "jti-child-1",
+        "parent_jti": "jti-parent-1",
+        "actor_chain": [
+          "broker-2",
+          "broker-1"
+        ],
+        "entries": [
+          {
+            "type": "https://metacraft-labs.com/authz/git",
+            "actions": [
+              "read"
+            ],
+            "object_type": "repo",
+            "resources": [
+              "org_8f3/col_2a91"
+            ]
+          }
+        ],
+        "refetches": 0
+      }
+    },
+    {
+      "id": "jwt-024",
+      "section": "5",
+      "rationale": "§5 step 4: nesting at the configured bound is accepted",
+      "mutation": "Refuse act nesting equal to the configured bound.",
+      "input": {
+        "token": "eyJhbGciOiJSUzI1NiIsInR5cCI6ImF0K2p3dCIsImtpZCI6InNjb3BlZC1jcmVkZW50aWFscy1jb3JwdXMtdGVzdC0xIn0.eyJpc3MiOiJodHRwczovL2lzc3Vlci5jb3JwdXMuaW52YWxpZCIsInN1YiI6InVzZXItMSIsImF1ZCI6WyJodHRwczovL2FwaS5leGFtcGxlLnRlc3QvZ2l0Il0sImlhdCI6MTkwMDAwMDAwMCwibmJmIjoxOTAwMDAwMDAwLCJleHAiOjE5MDAwMDA5MDAsImp0aSI6Imp0aS1jaGlsZC0xIiwicGFyZW50X2p0aSI6Imp0aS1wYXJlbnQtMSIsImFjdCI6eyJzdWIiOiJicm9rZXItNCIsImFjdCI6eyJzdWIiOiJicm9rZXItMyIsImFjdCI6eyJzdWIiOiJicm9rZXItMiIsImFjdCI6eyJzdWIiOiJicm9rZXItMSJ9fX19LCJhdXRob3JpemF0aW9uX2RldGFpbHMiOlt7InR5cGUiOiJodHRwczovL21ldGFjcmFmdC1sYWJzLmNvbS9hdXRoei9naXQiLCJhY3Rpb25zIjpbInJlYWQiXSwib2JqZWN0X3R5cGUiOiJyZXBvIiwicmVzb3VyY2VzIjpbIm9yZ184ZjMvY29sXzJhOTEiXX1dfQ.Zht3jO6R1rZKr6L8NvJfOneUFd7VYuhuSatLWZVDnBE6mMH0ZDTdxuOrJlXyCNWLjxtfNF6CSJKjdW_41X8xjaCvK8JT8udBJnOJfsksuCZ0KtwZQTbNcGnoymRIYaMGpM-6Pm8B7wPFz3PAi55216p3bvNUJvuzwAx2bY-pc8zy2RH8Fy8lIvcU0CxbpkSEqjAJhdNmWi_ar4Z5WIGb8d7kJ__yclk3DOq9cwii8YkbTkKIbxt428EDWBR4GE680TLQgX2z_jr3PD-ITG2EHixfGdkPkquD6ZFmg0oU3wtZrFcdAEbNLHu99CVAdeUPhO5f41e3t2tb7nlnEOzbpA",
+        "now": 1900000300,
+        "verifier": {
+          "issuer": "https://issuer.corpus.invalid",
+          "audience": "https://api.example.test/git",
+          "skew": 60,
+          "max_act_depth": 4,
+          "algorithms": [
+            "RS256"
+          ],
+          "profile": "test",
+          "registry": [
+            "git"
+          ]
+        },
+        "key_set": {
+          "cached": "corpus-set-1",
+          "fetched_at": 1900000000,
+          "cache_period": 3600,
+          "last_refetch_at": null,
+          "refetch_min_interval": 60,
+          "publisher": "corpus-set-1"
+        }
+      },
+      "expected": {
+        "result": "valid",
+        "jti": "jti-child-1",
+        "parent_jti": "jti-parent-1",
+        "actor_chain": [
+          "broker-4",
+          "broker-3",
+          "broker-2",
+          "broker-1"
+        ],
+        "entries": [
+          {
+            "type": "https://metacraft-labs.com/authz/git",
+            "actions": [
+              "read"
+            ],
+            "object_type": "repo",
+            "resources": [
+              "org_8f3/col_2a91"
+            ]
+          }
+        ],
+        "refetches": 0
+      }
+    },
+    {
+      "id": "jwt-025",
+      "section": "5",
+      "rationale": "§5 step 4: nesting deeper than the configured bound is refused",
+      "mutation": "Ignore the act nesting bound.",
+      "input": {
+        "token": "eyJhbGciOiJSUzI1NiIsInR5cCI6ImF0K2p3dCIsImtpZCI6InNjb3BlZC1jcmVkZW50aWFscy1jb3JwdXMtdGVzdC0xIn0.eyJpc3MiOiJodHRwczovL2lzc3Vlci5jb3JwdXMuaW52YWxpZCIsInN1YiI6InVzZXItMSIsImF1ZCI6WyJodHRwczovL2FwaS5leGFtcGxlLnRlc3QvZ2l0Il0sImlhdCI6MTkwMDAwMDAwMCwibmJmIjoxOTAwMDAwMDAwLCJleHAiOjE5MDAwMDA5MDAsImp0aSI6Imp0aS1jaGlsZC0xIiwicGFyZW50X2p0aSI6Imp0aS1wYXJlbnQtMSIsImFjdCI6eyJzdWIiOiJicm9rZXItNSIsImFjdCI6eyJzdWIiOiJicm9rZXItNCIsImFjdCI6eyJzdWIiOiJicm9rZXItMyIsImFjdCI6eyJzdWIiOiJicm9rZXItMiIsImFjdCI6eyJzdWIiOiJicm9rZXItMSJ9fX19fSwiYXV0aG9yaXphdGlvbl9kZXRhaWxzIjpbeyJ0eXBlIjoiaHR0cHM6Ly9tZXRhY3JhZnQtbGFicy5jb20vYXV0aHovZ2l0IiwiYWN0aW9ucyI6WyJyZWFkIl0sIm9iamVjdF90eXBlIjoicmVwbyIsInJlc291cmNlcyI6WyJvcmdfOGYzL2NvbF8yYTkxIl19XX0.RMZUT_outs_paErAQRfOWBt0rOpf809lgpTd1YFvJ7iUcGwxT-OZEFqzU2E1L9_6Kw-4awdzwU-08KYHs8JHguU5S3BiiHpMmaQ6WNVweelOLhuU52jZ0hGkmhh2S2X2bDcnGQ5IZbMkYxvhtX0c5ZU9A_t7vvU1T9AgdJFZavtTCa-M3aHFyvDemaHqCZ6Am06SRaLkBFaf6Nq6ARHthM4l6T_LWEBkuHq4Xh3GiRhpXaHcquYjcZAgyzfeli6jttf6GylPd1a7Mi2SgW-iIGDQ1G9JVMJ84cf485OOY2yCXLWHWUNklAN_R3ZAjdJzKfXuVgHv5oY51Tsim-DP7Q",
+        "now": 1900000300,
+        "verifier": {
+          "issuer": "https://issuer.corpus.invalid",
+          "audience": "https://api.example.test/git",
+          "skew": 60,
+          "max_act_depth": 4,
+          "algorithms": [
+            "RS256"
+          ],
+          "profile": "test",
+          "registry": [
+            "git"
+          ]
+        },
+        "key_set": {
+          "cached": "corpus-set-1",
+          "fetched_at": 1900000000,
+          "cache_period": 3600,
+          "last_refetch_at": null,
+          "refetch_min_interval": 60,
+          "publisher": "corpus-set-1"
+        }
+      },
+      "expected": {
+        "result": "refused",
+        "reason": "act_too_deep"
+      }
+    },
+    {
+      "id": "jwt-026",
+      "section": "5",
+      "rationale": "§5 step 4: an act level without a string sub is malformed",
+      "mutation": "Skip an act level whose sub is not a string.",
+      "input": {
+        "token": "eyJhbGciOiJSUzI1NiIsInR5cCI6ImF0K2p3dCIsImtpZCI6InNjb3BlZC1jcmVkZW50aWFscy1jb3JwdXMtdGVzdC0xIn0.eyJpc3MiOiJodHRwczovL2lzc3Vlci5jb3JwdXMuaW52YWxpZCIsInN1YiI6InVzZXItMSIsImF1ZCI6WyJodHRwczovL2FwaS5leGFtcGxlLnRlc3QvZ2l0Il0sImlhdCI6MTkwMDAwMDAwMCwibmJmIjoxOTAwMDAwMDAwLCJleHAiOjE5MDAwMDA5MDAsImp0aSI6Imp0aS1jaGlsZC0xIiwicGFyZW50X2p0aSI6Imp0aS1wYXJlbnQtMSIsImFjdCI6eyJzdWIiOiJicm9rZXItMiIsImFjdCI6eyJjbGllbnRfaWQiOiJ4In19LCJhdXRob3JpemF0aW9uX2RldGFpbHMiOlt7InR5cGUiOiJodHRwczovL21ldGFjcmFmdC1sYWJzLmNvbS9hdXRoei9naXQiLCJhY3Rpb25zIjpbInJlYWQiXSwib2JqZWN0X3R5cGUiOiJyZXBvIiwicmVzb3VyY2VzIjpbIm9yZ184ZjMvY29sXzJhOTEiXX1dfQ.qHM8zJFu17BF17l4kWtcNrqIR7dqBt0kZJ7YhmmVof8X2bTILm9BpbF26t6vngZnWBq53JATlg3rtTgW4FH5-pIn8UZo-Z2JtY5AWUvzKNqREzpBdRoVrsKyZ3LTS4GnT678Ibt2gR0D2Fm5351DUg0x1So-npfZ-oAND2SE2N61jmOZfNTM4H36xpVHJRYRlyc4eHa82OhC3obeG0x9RnGnM-7hrbzi_5UbMccMJnwvNguGOq994PHfmURTDettZSHHnlE9jsOGHpBecuvYZkIHzkjZW6Wx0KxnmLjZIiU-5jAqC8OEK98-pUxlWKc4ysFTnOrH1h0AsoJPKxdZSA",
+        "now": 1900000300,
+        "verifier": {
+          "issuer": "https://issuer.corpus.invalid",
+          "audience": "https://api.example.test/git",
+          "skew": 60,
+          "max_act_depth": 4,
+          "algorithms": [
+            "RS256"
+          ],
+          "profile": "test",
+          "registry": [
+            "git"
+          ]
+        },
+        "key_set": {
+          "cached": "corpus-set-1",
+          "fetched_at": 1900000000,
+          "cache_period": 3600,
+          "last_refetch_at": null,
+          "refetch_min_interval": 60,
+          "publisher": "corpus-set-1"
+        }
+      },
+      "expected": {
+        "result": "refused",
+        "reason": "malformed_act"
+      }
+    },
+    {
+      "id": "jwt-027",
+      "section": "5",
+      "rationale": "§5 step 1: the none algorithm is refused",
+      "mutation": "Accept alg none as an unsigned token.",
+      "input": {
+        "token": "eyJhbGciOiJub25lIiwidHlwIjoiYXQrand0In0.eyJpc3MiOiJodHRwczovL2lzc3Vlci5jb3JwdXMuaW52YWxpZCIsInN1YiI6InVzZXItMSIsImF1ZCI6WyJodHRwczovL2FwaS5leGFtcGxlLnRlc3QvZ2l0Il0sImlhdCI6MTkwMDAwMDAwMCwibmJmIjoxOTAwMDAwMDAwLCJleHAiOjE5MDAwMDA5MDAsImp0aSI6Imp0aS1jaGlsZC0xIiwicGFyZW50X2p0aSI6Imp0aS1wYXJlbnQtMSIsImFjdCI6eyJzdWIiOiJicm9rZXItMSJ9LCJhdXRob3JpemF0aW9uX2RldGFpbHMiOlt7InR5cGUiOiJodHRwczovL21ldGFjcmFmdC1sYWJzLmNvbS9hdXRoei9naXQiLCJhY3Rpb25zIjpbInJlYWQiXSwib2JqZWN0X3R5cGUiOiJyZXBvIiwicmVzb3VyY2VzIjpbIm9yZ184ZjMvY29sXzJhOTEiXX1dfQ.",
+        "now": 1900000300,
+        "verifier": {
+          "issuer": "https://issuer.corpus.invalid",
+          "audience": "https://api.example.test/git",
+          "skew": 60,
+          "max_act_depth": 4,
+          "algorithms": [
+            "RS256"
+          ],
+          "profile": "test",
+          "registry": [
+            "git"
+          ]
+        },
+        "key_set": {
+          "cached": "corpus-set-1",
+          "fetched_at": 1900000000,
+          "cache_period": 3600,
+          "last_refetch_at": null,
+          "refetch_min_interval": 60,
+          "publisher": "corpus-set-1"
+        }
+      },
+      "expected": {
+        "result": "refused",
+        "reason": "unsupported_algorithm"
+      }
+    },
+    {
+      "id": "jwt-028",
+      "section": "5",
+      "rationale": "§5 step 1: a symmetric algorithm is refused, so the public key can never serve as an HMAC secret",
+      "mutation": "Verify HS256 with the public key as the HMAC secret.",
+      "input": {
+        "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6ImF0K2p3dCIsImtpZCI6InNjb3BlZC1jcmVkZW50aWFscy1jb3JwdXMtdGVzdC0xIn0.eyJpc3MiOiJodHRwczovL2lzc3Vlci5jb3JwdXMuaW52YWxpZCIsInN1YiI6InVzZXItMSIsImF1ZCI6WyJodHRwczovL2FwaS5leGFtcGxlLnRlc3QvZ2l0Il0sImlhdCI6MTkwMDAwMDAwMCwibmJmIjoxOTAwMDAwMDAwLCJleHAiOjE5MDAwMDA5MDAsImp0aSI6Imp0aS1jaGlsZC0xIiwicGFyZW50X2p0aSI6Imp0aS1wYXJlbnQtMSIsImFjdCI6eyJzdWIiOiJicm9rZXItMSJ9LCJhdXRob3JpemF0aW9uX2RldGFpbHMiOlt7InR5cGUiOiJodHRwczovL21ldGFjcmFmdC1sYWJzLmNvbS9hdXRoei9naXQiLCJhY3Rpb25zIjpbInJlYWQiXSwib2JqZWN0X3R5cGUiOiJyZXBvIiwicmVzb3VyY2VzIjpbIm9yZ184ZjMvY29sXzJhOTEiXX1dfQ.xzSUtgh7S9hQifxb4fsprjvtAPd-Kcy3Jm1T7-RJIWc",
+        "now": 1900000300,
+        "verifier": {
+          "issuer": "https://issuer.corpus.invalid",
+          "audience": "https://api.example.test/git",
+          "skew": 60,
+          "max_act_depth": 4,
+          "algorithms": [
+            "RS256"
+          ],
+          "profile": "test",
+          "registry": [
+            "git"
+          ]
+        },
+        "key_set": {
+          "cached": "corpus-set-1",
+          "fetched_at": 1900000000,
+          "cache_period": 3600,
+          "last_refetch_at": null,
+          "refetch_min_interval": 60,
+          "publisher": "corpus-set-1"
+        }
+      },
+      "expected": {
+        "result": "refused",
+        "reason": "unsupported_algorithm"
+      }
+    },
+    {
+      "id": "jwt-029",
+      "section": "5",
+      "rationale": "§5 step 1: an algorithm the verifier is not configured for is refused",
+      "mutation": "Take the algorithm from the token's header instead of the configured list.",
+      "input": {
+        "token": "eyJhbGciOiJSUzI1NiIsInR5cCI6ImF0K2p3dCIsImtpZCI6InNjb3BlZC1jcmVkZW50aWFscy1jb3JwdXMtdGVzdC0xIn0.eyJpc3MiOiJodHRwczovL2lzc3Vlci5jb3JwdXMuaW52YWxpZCIsInN1YiI6InVzZXItMSIsImF1ZCI6WyJodHRwczovL2FwaS5leGFtcGxlLnRlc3QvZ2l0Il0sImlhdCI6MTkwMDAwMDAwMCwibmJmIjoxOTAwMDAwMDAwLCJleHAiOjE5MDAwMDA5MDAsImp0aSI6Imp0aS1jaGlsZC0xIiwicGFyZW50X2p0aSI6Imp0aS1wYXJlbnQtMSIsImFjdCI6eyJzdWIiOiJicm9rZXItMSJ9LCJhdXRob3JpemF0aW9uX2RldGFpbHMiOlt7InR5cGUiOiJodHRwczovL21ldGFjcmFmdC1sYWJzLmNvbS9hdXRoei9naXQiLCJhY3Rpb25zIjpbInJlYWQiXSwib2JqZWN0X3R5cGUiOiJyZXBvIiwicmVzb3VyY2VzIjpbIm9yZ184ZjMvY29sXzJhOTEiXX1dfQ.LQ3iqa6D980b6V5w9EKDtTgVrDUgC-OJgS5tYNpYM3EceN7X3tvxH3644kmG5HRhdWicJiDzf9yD3bnywDtnL-k1NxOROU4hh8h6pQHFbkZrgUhtDJpsPLGMQalKbeHW6KLuXavbZjK5lohN1YG0h65tx3g6HyomkrgdvHWgyzqhfNIzs6y606YU1pOulUZljnpZYUr_9Sl8suYYf-mUfSew9qAl8sxh-PcTO8lmSRJFopBL4vF0jjNiKZGUM7wkxYnO4tUJFFykxej8cXQjIVCvIlXfnxeaZul7QLuPmRbAcsX2kV04mk1aDSG6fCkMLFDudzFZOzDvACER77-QUQ",
+        "now": 1900000300,
+        "verifier": {
+          "issuer": "https://issuer.corpus.invalid",
+          "audience": "https://api.example.test/git",
+          "skew": 60,
+          "max_act_depth": 4,
+          "algorithms": [
+            "ES256"
+          ],
+          "profile": "test",
+          "registry": [
+            "git"
+          ]
+        },
+        "key_set": {
+          "cached": "corpus-set-1",
+          "fetched_at": 1900000000,
+          "cache_period": 3600,
+          "last_refetch_at": null,
+          "refetch_min_interval": 60,
+          "publisher": "corpus-set-1"
+        }
+      },
+      "expected": {
+        "result": "refused",
+        "reason": "unsupported_algorithm"
+      }
+    },
+    {
+      "id": "jwt-030",
+      "section": "5",
+      "rationale": "§5 step 2: a signature by a key outside the key set, under a known kid, is refused",
+      "mutation": "Accept a token whose kid is known without checking its signature.",
+      "input": {
+        "token": "eyJhbGciOiJSUzI1NiIsInR5cCI6ImF0K2p3dCIsImtpZCI6InNjb3BlZC1jcmVkZW50aWFscy1jb3JwdXMtdGVzdC0xIn0.eyJpc3MiOiJodHRwczovL2lzc3Vlci5jb3JwdXMuaW52YWxpZCIsInN1YiI6InVzZXItMSIsImF1ZCI6WyJodHRwczovL2FwaS5leGFtcGxlLnRlc3QvZ2l0Il0sImlhdCI6MTkwMDAwMDAwMCwibmJmIjoxOTAwMDAwMDAwLCJleHAiOjE5MDAwMDA5MDAsImp0aSI6Imp0aS1jaGlsZC0xIiwicGFyZW50X2p0aSI6Imp0aS1wYXJlbnQtMSIsImFjdCI6eyJzdWIiOiJicm9rZXItMSJ9LCJhdXRob3JpemF0aW9uX2RldGFpbHMiOlt7InR5cGUiOiJodHRwczovL21ldGFjcmFmdC1sYWJzLmNvbS9hdXRoei9naXQiLCJhY3Rpb25zIjpbInJlYWQiXSwib2JqZWN0X3R5cGUiOiJyZXBvIiwicmVzb3VyY2VzIjpbIm9yZ184ZjMvY29sXzJhOTEiXX1dfQ.P-RDpHs-Cta3oyRp3nt9KzUMd01CoV6-wl9Hyv7s_maWWjr8Ii3w6Jyzf2xBXAVM10KwBjuvQOBqt_zd9jL9iWeNGd3UeAGrD0C1RYgkevq_D8yMlFhkzED_yIcu7DIzXOigtdp3HCli8je9avLISuyEIdR0IO7aYmLYQ3uI9v5bye2alle8WzSNHr3bfNMut1piFArqLKQOKm7svHTtNlLQoAhjBRPyi1kpBb-c2TbQupdVV4OXooWW2SuRv-eY-iG-xZ5qYrjgufxT5mUfoco90ceaWbQrfbj9KVfd7F6QjE-vlkOvNvuhortE0HVzDMBprJtGeX_kuR-kjW5ZYQ",
+        "now": 1900000300,
+        "verifier": {
+          "issuer": "https://issuer.corpus.invalid",
+          "audience": "https://api.example.test/git",
+          "skew": 60,
+          "max_act_depth": 4,
+          "algorithms": [
+            "RS256"
+          ],
+          "profile": "test",
+          "registry": [
+            "git"
+          ]
+        },
+        "key_set": {
+          "cached": "corpus-set-1",
+          "fetched_at": 1900000000,
+          "cache_period": 3600,
+          "last_refetch_at": null,
+          "refetch_min_interval": 60,
+          "publisher": "corpus-set-1"
+        }
+      },
+      "expected": {
+        "result": "refused",
+        "reason": "bad_signature"
+      }
+    },
+    {
+      "id": "jwt-031",
+      "section": "5",
+      "rationale": "§5 step 2: claims changed after signing break the signature",
+      "mutation": "Check the signature over the header only.",
+      "input": {
+        "token": "eyJhbGciOiJSUzI1NiIsInR5cCI6ImF0K2p3dCIsImtpZCI6InNjb3BlZC1jcmVkZW50aWFscy1jb3JwdXMtdGVzdC0xIn0.eyJpc3MiOiJodHRwczovL2lzc3Vlci5jb3JwdXMuaW52YWxpZCIsInN1YiI6InVzZXItMSIsImF1ZCI6WyJodHRwczovL2FwaS5leGFtcGxlLnRlc3QvZ2l0Il0sImlhdCI6MTkwMDAwMDAwMCwibmJmIjoxOTAwMDAwMDAwLCJleHAiOjE5MDAwMDA5MDAsImp0aSI6Imp0aS1jaGlsZC0xIiwicGFyZW50X2p0aSI6Imp0aS1wYXJlbnQtMSIsImFjdCI6eyJzdWIiOiJicm9rZXItMSJ9LCJhdXRob3JpemF0aW9uX2RldGFpbHMiOlt7InR5cGUiOiJodHRwczovL21ldGFjcmFmdC1sYWJzLmNvbS9hdXRoei9naXQiLCJhY3Rpb25zIjpbImFkbWluIl19XX0.LQ3iqa6D980b6V5w9EKDtTgVrDUgC-OJgS5tYNpYM3EceN7X3tvxH3644kmG5HRhdWicJiDzf9yD3bnywDtnL-k1NxOROU4hh8h6pQHFbkZrgUhtDJpsPLGMQalKbeHW6KLuXavbZjK5lohN1YG0h65tx3g6HyomkrgdvHWgyzqhfNIzs6y606YU1pOulUZljnpZYUr_9Sl8suYYf-mUfSew9qAl8sxh-PcTO8lmSRJFopBL4vF0jjNiKZGUM7wkxYnO4tUJFFykxej8cXQjIVCvIlXfnxeaZul7QLuPmRbAcsX2kV04mk1aDSG6fCkMLFDudzFZOzDvACER77-QUQ",
+        "now": 1900000300,
+        "verifier": {
+          "issuer": "https://issuer.corpus.invalid",
+          "audience": "https://api.example.test/git",
+          "skew": 60,
+          "max_act_depth": 4,
+          "algorithms": [
+            "RS256"
+          ],
+          "profile": "test",
+          "registry": [
+            "git"
+          ]
+        },
+        "key_set": {
+          "cached": "corpus-set-1",
+          "fetched_at": 1900000000,
+          "cache_period": 3600,
+          "last_refetch_at": null,
+          "refetch_min_interval": 60,
+          "publisher": "corpus-set-1"
+        }
+      },
+      "expected": {
+        "result": "refused",
+        "reason": "bad_signature"
+      }
+    },
+    {
+      "id": "jwt-032",
+      "section": "5",
+      "rationale": "§5 step 2: a production configuration refuses a key set holding a corpus test key",
+      "mutation": "Ignore the test-key thumbprints in the production profile.",
+      "input": {
+        "token": "eyJhbGciOiJSUzI1NiIsInR5cCI6ImF0K2p3dCIsImtpZCI6InNjb3BlZC1jcmVkZW50aWFscy1jb3JwdXMtdGVzdC0xIn0.eyJpc3MiOiJodHRwczovL2lzc3Vlci5jb3JwdXMuaW52YWxpZCIsInN1YiI6InVzZXItMSIsImF1ZCI6WyJodHRwczovL2FwaS5leGFtcGxlLnRlc3QvZ2l0Il0sImlhdCI6MTkwMDAwMDAwMCwibmJmIjoxOTAwMDAwMDAwLCJleHAiOjE5MDAwMDA5MDAsImp0aSI6Imp0aS1jaGlsZC0xIiwicGFyZW50X2p0aSI6Imp0aS1wYXJlbnQtMSIsImFjdCI6eyJzdWIiOiJicm9rZXItMSJ9LCJhdXRob3JpemF0aW9uX2RldGFpbHMiOlt7InR5cGUiOiJodHRwczovL21ldGFjcmFmdC1sYWJzLmNvbS9hdXRoei9naXQiLCJhY3Rpb25zIjpbInJlYWQiXSwib2JqZWN0X3R5cGUiOiJyZXBvIiwicmVzb3VyY2VzIjpbIm9yZ184ZjMvY29sXzJhOTEiXX1dfQ.LQ3iqa6D980b6V5w9EKDtTgVrDUgC-OJgS5tYNpYM3EceN7X3tvxH3644kmG5HRhdWicJiDzf9yD3bnywDtnL-k1NxOROU4hh8h6pQHFbkZrgUhtDJpsPLGMQalKbeHW6KLuXavbZjK5lohN1YG0h65tx3g6HyomkrgdvHWgyzqhfNIzs6y606YU1pOulUZljnpZYUr_9Sl8suYYf-mUfSew9qAl8sxh-PcTO8lmSRJFopBL4vF0jjNiKZGUM7wkxYnO4tUJFFykxej8cXQjIVCvIlXfnxeaZul7QLuPmRbAcsX2kV04mk1aDSG6fCkMLFDudzFZOzDvACER77-QUQ",
+        "now": 1900000300,
+        "verifier": {
+          "issuer": "https://issuer.corpus.invalid",
+          "audience": "https://api.example.test/git",
+          "skew": 60,
+          "max_act_depth": 4,
+          "algorithms": [
+            "RS256"
+          ],
+          "profile": "production",
+          "registry": [
+            "git"
+          ]
+        },
+        "key_set": {
+          "cached": "corpus-set-1",
+          "fetched_at": 1900000000,
+          "cache_period": 3600,
+          "last_refetch_at": null,
+          "refetch_min_interval": 60,
+          "publisher": "corpus-set-1"
+        }
+      },
+      "expected": {
+        "result": "refused",
+        "reason": "test_key_in_production"
+      }
+    },
+    {
+      "id": "jwt-033",
+      "section": "5",
+      "rationale": "§5 step 1: a string that is not a JWS compact serialization is refused",
+      "mutation": "Report a string that is not a JWS as bad_signature.",
+      "input": {
+        "token": "not.a-token",
+        "now": 1900000300,
+        "verifier": {
+          "issuer": "https://issuer.corpus.invalid",
+          "audience": "https://api.example.test/git",
+          "skew": 60,
+          "max_act_depth": 4,
+          "algorithms": [
+            "RS256"
+          ],
+          "profile": "test",
+          "registry": [
+            "git"
+          ]
+        },
+        "key_set": {
+          "cached": "corpus-set-1",
+          "fetched_at": 1900000000,
+          "cache_period": 3600,
+          "last_refetch_at": null,
+          "refetch_min_interval": 60,
+          "publisher": "corpus-set-1"
+        }
+      },
+      "expected": {
+        "result": "refused",
+        "reason": "malformed_token"
+      }
+    },
+    {
+      "id": "jwt-034",
+      "section": "2.2",
+      "rationale": "§2.2 and §5 step 5: an entry with an unknown member refuses the token",
+      "mutation": "Ignore members the canonical form does not define.",
+      "input": {
+        "token": "eyJhbGciOiJSUzI1NiIsInR5cCI6ImF0K2p3dCIsImtpZCI6InNjb3BlZC1jcmVkZW50aWFscy1jb3JwdXMtdGVzdC0xIn0.eyJpc3MiOiJodHRwczovL2lzc3Vlci5jb3JwdXMuaW52YWxpZCIsInN1YiI6InVzZXItMSIsImF1ZCI6WyJodHRwczovL2FwaS5leGFtcGxlLnRlc3QvZ2l0Il0sImlhdCI6MTkwMDAwMDAwMCwibmJmIjoxOTAwMDAwMDAwLCJleHAiOjE5MDAwMDA5MDAsImp0aSI6Imp0aS1jaGlsZC0xIiwicGFyZW50X2p0aSI6Imp0aS1wYXJlbnQtMSIsImFjdCI6eyJzdWIiOiJicm9rZXItMSJ9LCJhdXRob3JpemF0aW9uX2RldGFpbHMiOlt7InR5cGUiOiJodHRwczovL21ldGFjcmFmdC1sYWJzLmNvbS9hdXRoei9naXQiLCJhY3Rpb25zIjpbInJlYWQiXSwib2JqZWN0X3R5cGUiOiJyZXBvIiwicmVzb3VyY2VzIjpbIm9yZ184ZjMvY29sXzJhOTEiXSwibW9kZSI6ImhvbGQifV19.fT24eiyceyWCW0-y1Vwmzv9myHWl1WbCrc1pXt8mnVOF-OqE5pKtvLOpGFp1mDKG5aYzzEypUCDP5x9JKGKJEgPuQFMHy-dIgcy8W7pRfrr0LZZX6qybRoF9kJEeZMKGS6c1ngxOXJYj7UnEhfzYVU0Rl6BbS7178dGVXl0Yu8883CtKXkqFxJhB8XI5dVGgcXNumuWKLbQy_9BoMa7Ognct49amsNgJzID7cQOpTfmfFPTgprKJ9gmDFzbIOuY93UZ5zEHTHtmNeaC4a_L6O4UgxaJIOCy8WBATd-L8l0y7EpItRKuAHxJyXYUXvg_zaRnGLYrLazuTZPapkjcFaA",
+        "now": 1900000300,
+        "verifier": {
+          "issuer": "https://issuer.corpus.invalid",
+          "audience": "https://api.example.test/git",
+          "skew": 60,
+          "max_act_depth": 4,
+          "algorithms": [
+            "RS256"
+          ],
+          "profile": "test",
+          "registry": [
+            "git"
+          ]
+        },
+        "key_set": {
+          "cached": "corpus-set-1",
+          "fetched_at": 1900000000,
+          "cache_period": 3600,
+          "last_refetch_at": null,
+          "refetch_min_interval": 60,
+          "publisher": "corpus-set-1"
+        }
+      },
+      "expected": {
+        "result": "refused",
+        "reason": "unknown_member"
+      }
+    },
+    {
+      "id": "jwt-035",
+      "section": "2.1",
+      "rationale": "§2.1 and §5 step 5: a malformed compact string in the scope claim refuses the token",
+      "mutation": "Drop a malformed compact string from the scope claim and keep the rest.",
+      "input": {
+        "token": "eyJhbGciOiJSUzI1NiIsInR5cCI6ImF0K2p3dCIsImtpZCI6InNjb3BlZC1jcmVkZW50aWFscy1jb3JwdXMtdGVzdC0xIn0.eyJpc3MiOiJodHRwczovL2lzc3Vlci5jb3JwdXMuaW52YWxpZCIsInN1YiI6InVzZXItMSIsImF1ZCI6WyJodHRwczovL2FwaS5leGFtcGxlLnRlc3QvZ2l0Il0sImlhdCI6MTkwMDAwMDAwMCwibmJmIjoxOTAwMDAwMDAwLCJleHAiOjE5MDAwMDA5MDAsImp0aSI6Imp0aS1jaGlsZC0xIiwicGFyZW50X2p0aSI6Imp0aS1wYXJlbnQtMSIsImFjdCI6eyJzdWIiOiJicm9rZXItMSJ9LCJzY29wZSI6ImdpdC5yZXBvOnJlYWQ6Ki9jb2xfMmE5MSJ9.B-c-vfBOeusULYPh20MFmOyTOJckDw6vH-g1b4Zi4bcbvqbErmmcaoYuH43zinyeRuw70H66ksAvjl2ZG7mfaiD8w_tIXzlfzKIGpYRswvyDVA_ErSTcGK1ALW8LiNA_LZ3ZYoihISJy4GdEQZurzjsEUbtDDy_b0nQUTXSa7KLHAmZTDoPMGoD5D9Yi_nb_hPIPG3HeLmRDeSrJvMuVknxfycVRY2MFmX_2BiTCSkXPX0egsjcrVo5mh8qtblLAmFOGCFwQNmWgnC9e6F-b9CYPCWLdIw0aG-lon9AO9np5cZejvfvsI2nl3jpiU2myAd2NDq_jzL0PJGelsQ0FUg",
+        "now": 1900000300,
+        "verifier": {
+          "issuer": "https://issuer.corpus.invalid",
+          "audience": "https://api.example.test/git",
+          "skew": 60,
+          "max_act_depth": 4,
+          "algorithms": [
+            "RS256"
+          ],
+          "profile": "test",
+          "registry": [
+            "git"
+          ]
+        },
+        "key_set": {
+          "cached": "corpus-set-1",
+          "fetched_at": 1900000000,
+          "cache_period": 3600,
+          "last_refetch_at": null,
+          "refetch_min_interval": 60,
+          "publisher": "corpus-set-1"
+        }
+      },
+      "expected": {
+        "result": "refused",
+        "reason": "malformed_entry"
+      }
+    }
+  ]
+}

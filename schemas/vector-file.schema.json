@@ -1,0 +1,805 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Conformance vector file",
+  "description": "One suite of the conformance corpus (docs/runner-contract.md §2 and §3). The suite name selects the shape of its vectors.",
+  "type": "object",
+  "required": ["suite", "vectors"],
+  "additionalProperties": false,
+  "properties": {
+    "suite": {
+      "enum": [
+        "grammar",
+        "canonical",
+        "implication",
+        "coverage",
+        "narrowing",
+        "tenant",
+        "filter",
+        "limits",
+        "jwt",
+        "challenge",
+        "registry"
+      ]
+    },
+    "vectors": { "type": "array", "minItems": 1 }
+  },
+  "allOf": [
+    {
+      "if": { "properties": { "suite": { "const": "grammar" } } },
+      "then": {
+        "properties": {
+          "vectors": { "items": { "$ref": "#/$defs/grammar_vector" } }
+        }
+      }
+    },
+    {
+      "if": { "properties": { "suite": { "const": "canonical" } } },
+      "then": {
+        "properties": {
+          "vectors": { "items": { "$ref": "#/$defs/canonical_vector" } }
+        }
+      }
+    },
+    {
+      "if": { "properties": { "suite": { "const": "implication" } } },
+      "then": {
+        "properties": {
+          "vectors": { "items": { "$ref": "#/$defs/implication_vector" } }
+        }
+      }
+    },
+    {
+      "if": { "properties": { "suite": { "const": "coverage" } } },
+      "then": {
+        "properties": {
+          "vectors": {
+            "items": { "$ref": "#/$defs/coverage_vector_with_mutation" }
+          }
+        }
+      }
+    },
+    {
+      "if": { "properties": { "suite": { "enum": ["tenant", "filter"] } } },
+      "then": {
+        "properties": {
+          "vectors": { "items": { "$ref": "#/$defs/coverage_vector" } }
+        }
+      }
+    },
+    {
+      "if": { "properties": { "suite": { "const": "narrowing" } } },
+      "then": {
+        "properties": {
+          "vectors": { "items": { "$ref": "#/$defs/narrowing_vector" } }
+        }
+      }
+    },
+    {
+      "if": { "properties": { "suite": { "const": "limits" } } },
+      "then": {
+        "properties": {
+          "vectors": { "items": { "$ref": "#/$defs/limits_vector" } }
+        }
+      }
+    },
+    {
+      "if": { "properties": { "suite": { "const": "jwt" } } },
+      "then": {
+        "properties": {
+          "vectors": { "items": { "$ref": "#/$defs/jwt_vector" } }
+        }
+      }
+    },
+    {
+      "if": { "properties": { "suite": { "const": "challenge" } } },
+      "then": {
+        "properties": {
+          "vectors": { "items": { "$ref": "#/$defs/challenge_vector" } }
+        }
+      }
+    },
+    {
+      "if": { "properties": { "suite": { "const": "registry" } } },
+      "then": {
+        "properties": {
+          "vectors": { "items": { "$ref": "#/$defs/registry_vector" } }
+        }
+      }
+    }
+  ],
+  "$defs": {
+    "id": { "type": "string", "pattern": "^[a-z]+-[0-9]{3}$" },
+    "section": { "type": "string", "pattern": "^[0-9]+(\\.[0-9]+)*$" },
+    "rationale": {
+      "description": "One line that cites at least one section of docs/semantics.md as §<number>.",
+      "type": "string",
+      "minLength": 12,
+      "pattern": "§[0-9]+(\\.[0-9]+)*"
+    },
+    "mutation": {
+      "description": "A change to an implementation that makes this vector fail (docs/runner-contract.md §2). Every vector carries one.",
+      "type": "string",
+      "minLength": 12
+    },
+    "entry": {
+      "description": "A compact string or a canonical object. Refusal vectors carry malformed entries on purpose, so this is not the canonical schema.",
+      "type": ["string", "object"]
+    },
+    "entries": { "type": "array", "items": { "$ref": "#/$defs/entry" } },
+    "registry": {
+      "description": "Service names, keys of vectors/fixtures/registries.json.",
+      "type": "array",
+      "uniqueItems": true,
+      "items": { "$ref": "canonical-entry.schema.json#/$defs/name" }
+    },
+    "any_action": {
+      "enum": [
+        "admin",
+        "create",
+        "delete",
+        "pay",
+        "publish",
+        "read",
+        "send",
+        "update",
+        "write"
+      ]
+    },
+    "reason": {
+      "enum": [
+        "malformed_entry",
+        "unknown_member",
+        "unregistered_service",
+        "unregistered_object_type",
+        "undeclared_filter_attribute",
+        "undeclared_filter_value",
+        "unenforced_limit",
+        "cross_tenant_pattern",
+        "pattern_too_long",
+        "no_consumption_store",
+        "not_subset",
+        "exp_later",
+        "malformed_token",
+        "unsupported_algorithm",
+        "unknown_key",
+        "bad_signature",
+        "key_set_stale",
+        "key_set_never_fetched",
+        "test_key_in_production",
+        "wrong_issuer",
+        "wrong_audience",
+        "expired",
+        "not_yet_valid",
+        "issued_in_future",
+        "missing_jti",
+        "entries_in_both_claims",
+        "malformed_act",
+        "act_too_deep"
+      ]
+    },
+    "request": {
+      "type": "object",
+      "required": ["service", "object_type", "action", "resources"],
+      "additionalProperties": false,
+      "properties": {
+        "service": { "$ref": "canonical-entry.schema.json#/$defs/name" },
+        "object_type": {
+          "type": ["string", "null"],
+          "pattern": "^[a-z][a-z0-9_]*(\\.[a-z][a-z0-9_]*)*$"
+        },
+        "action": { "$ref": "#/$defs/any_action" },
+        "resources": {
+          "type": ["array", "null"],
+          "minItems": 1,
+          "items": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9._-]+(/[A-Za-z0-9._-]+)*$"
+          }
+        },
+        "collection": {
+          "description": "For a listing: the member resources the service would return before filtering.",
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9._-]+(/[A-Za-z0-9._-]+)*$"
+          }
+        }
+      }
+    },
+    "service_records": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "attributes": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "object",
+            "additionalProperties": { "type": "string" }
+          }
+        },
+        "attributes_after": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "object",
+            "additionalProperties": { "type": "string" }
+          }
+        },
+        "tenant_owners": {
+          "type": "object",
+          "additionalProperties": { "type": "string" }
+        }
+      }
+    },
+    "decision": {
+      "oneOf": [
+        {
+          "type": "object",
+          "required": ["decision"],
+          "additionalProperties": false,
+          "properties": {
+            "decision": { "const": "covered" },
+            "visible": { "type": "array", "items": { "type": "string" } }
+          }
+        },
+        {
+          "type": "object",
+          "required": ["decision", "required_scope"],
+          "additionalProperties": false,
+          "properties": {
+            "decision": { "const": "insufficient_scope" },
+            "required_scope": {
+              "oneOf": [
+                { "type": "null" },
+                { "$ref": "compact-entry.schema.json" }
+              ]
+            },
+            "approval": { "const": "per_call" },
+            "filter_mismatch": {
+              "type": "array",
+              "minItems": 1,
+              "uniqueItems": true,
+              "items": { "$ref": "canonical-entry.schema.json#/$defs/name" }
+            }
+          }
+        },
+        {
+          "type": "object",
+          "required": ["decision", "reason"],
+          "additionalProperties": false,
+          "properties": {
+            "decision": { "const": "refused" },
+            "reason": { "$ref": "#/$defs/reason" }
+          }
+        }
+      ]
+    },
+    "grammar_vector": {
+      "type": "object",
+      "required": [
+        "id",
+        "section",
+        "rationale",
+        "mutation",
+        "input",
+        "expected"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "section": { "$ref": "#/$defs/section" },
+        "rationale": { "$ref": "#/$defs/rationale" },
+        "mutation": { "$ref": "#/$defs/mutation" },
+        "input": {
+          "type": "object",
+          "required": ["compact"],
+          "additionalProperties": false,
+          "properties": { "compact": { "type": "string" } }
+        },
+        "expected": {
+          "oneOf": [
+            {
+              "type": "object",
+              "required": ["result", "canonical"],
+              "additionalProperties": false,
+              "properties": {
+                "result": { "const": "valid" },
+                "canonical": { "$ref": "canonical-entry.schema.json" }
+              }
+            },
+            {
+              "type": "object",
+              "required": ["result"],
+              "additionalProperties": false,
+              "properties": { "result": { "const": "refused" } }
+            }
+          ]
+        }
+      }
+    },
+    "canonical_side": {
+      "description": "A string is a 'scope' claim of space-separated compact strings; an array is a list of entries.",
+      "type": ["string", "array"],
+      "items": { "$ref": "#/$defs/entry" }
+    },
+    "canonical_vector": {
+      "type": "object",
+      "required": [
+        "id",
+        "section",
+        "rationale",
+        "mutation",
+        "input",
+        "expected"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "section": { "$ref": "#/$defs/section" },
+        "rationale": { "$ref": "#/$defs/rationale" },
+        "mutation": { "$ref": "#/$defs/mutation" },
+        "input": {
+          "type": "object",
+          "required": ["registry", "a", "b"],
+          "additionalProperties": false,
+          "properties": {
+            "registry": { "$ref": "#/$defs/registry" },
+            "a": { "$ref": "#/$defs/canonical_side" },
+            "b": { "$ref": "#/$defs/canonical_side" }
+          }
+        },
+        "expected": {
+          "oneOf": [
+            {
+              "type": "object",
+              "required": ["result"],
+              "additionalProperties": false,
+              "properties": { "result": { "enum": ["equal", "not_equal"] } }
+            },
+            {
+              "type": "object",
+              "required": ["result", "side", "reason"],
+              "additionalProperties": false,
+              "properties": {
+                "result": { "const": "refused" },
+                "side": { "enum": ["a", "b"] },
+                "reason": { "$ref": "#/$defs/reason" }
+              }
+            }
+          ]
+        }
+      }
+    },
+    "implication_vector": {
+      "type": "object",
+      "required": [
+        "id",
+        "section",
+        "rationale",
+        "mutation",
+        "input",
+        "expected"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "section": { "$ref": "#/$defs/section" },
+        "rationale": { "$ref": "#/$defs/rationale" },
+        "mutation": { "$ref": "#/$defs/mutation" },
+        "input": {
+          "type": "object",
+          "required": ["held", "required"],
+          "additionalProperties": false,
+          "properties": {
+            "held": { "$ref": "#/$defs/any_action" },
+            "required": { "$ref": "#/$defs/any_action" }
+          }
+        },
+        "expected": {
+          "type": "object",
+          "required": ["implies"],
+          "additionalProperties": false,
+          "properties": { "implies": { "type": "boolean" } }
+        }
+      }
+    },
+    "coverage_input": {
+      "type": "object",
+      "required": ["registry", "entries", "selected_organization", "request"],
+      "additionalProperties": false,
+      "properties": {
+        "registry": { "$ref": "#/$defs/registry" },
+        "entries": { "$ref": "#/$defs/entries" },
+        "selected_organization": { "type": "string", "minLength": 1 },
+        "request": { "$ref": "#/$defs/request" },
+        "service_records": { "$ref": "#/$defs/service_records" }
+      }
+    },
+    "coverage_vector": {
+      "type": "object",
+      "required": [
+        "id",
+        "section",
+        "rationale",
+        "mutation",
+        "input",
+        "expected"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "section": { "$ref": "#/$defs/section" },
+        "rationale": { "$ref": "#/$defs/rationale" },
+        "mutation": { "$ref": "#/$defs/mutation" },
+        "input": { "$ref": "#/$defs/coverage_input" },
+        "expected": { "$ref": "#/$defs/decision" }
+      }
+    },
+    "coverage_vector_with_mutation": {
+      "type": "object",
+      "required": [
+        "id",
+        "section",
+        "rationale",
+        "mutation",
+        "input",
+        "expected"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "section": { "$ref": "#/$defs/section" },
+        "rationale": { "$ref": "#/$defs/rationale" },
+        "mutation": { "$ref": "#/$defs/mutation" },
+        "input": { "$ref": "#/$defs/coverage_input" },
+        "expected": { "$ref": "#/$defs/decision" }
+      }
+    },
+    "credential_side": {
+      "type": "object",
+      "required": ["entries", "exp"],
+      "additionalProperties": false,
+      "properties": {
+        "entries": { "$ref": "#/$defs/entries" },
+        "exp": { "type": "integer", "minimum": 0 }
+      }
+    },
+    "narrowing_vector": {
+      "type": "object",
+      "required": [
+        "id",
+        "section",
+        "rationale",
+        "mutation",
+        "input",
+        "expected"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "section": { "$ref": "#/$defs/section" },
+        "rationale": { "$ref": "#/$defs/rationale" },
+        "mutation": { "$ref": "#/$defs/mutation" },
+        "input": {
+          "type": "object",
+          "required": ["registry", "parent", "child"],
+          "additionalProperties": false,
+          "properties": {
+            "registry": { "$ref": "#/$defs/registry" },
+            "parent": { "$ref": "#/$defs/credential_side" },
+            "child": { "$ref": "#/$defs/credential_side" }
+          }
+        },
+        "expected": {
+          "oneOf": [
+            {
+              "type": "object",
+              "required": ["result"],
+              "additionalProperties": false,
+              "properties": { "result": { "const": "subset" } }
+            },
+            {
+              "type": "object",
+              "required": ["result", "reason"],
+              "additionalProperties": false,
+              "properties": {
+                "result": { "const": "refused" },
+                "reason": { "$ref": "#/$defs/reason" },
+                "uncovered": {
+                  "type": "array",
+                  "minItems": 1,
+                  "items": { "$ref": "canonical-entry.schema.json" }
+                }
+              }
+            }
+          ]
+        }
+      }
+    },
+    "limits_vector": {
+      "type": "object",
+      "required": [
+        "id",
+        "section",
+        "rationale",
+        "mutation",
+        "input",
+        "expected"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "section": { "$ref": "#/$defs/section" },
+        "rationale": { "$ref": "#/$defs/rationale" },
+        "mutation": { "$ref": "#/$defs/mutation" },
+        "input": {
+          "type": "object",
+          "required": [
+            "registry",
+            "credentials",
+            "selected_organization",
+            "consumption_store",
+            "requests"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "registry": { "$ref": "#/$defs/registry" },
+            "credentials": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "type": "object",
+                "required": ["jti", "entries"],
+                "additionalProperties": false,
+                "properties": {
+                  "jti": { "type": "string", "minLength": 1 },
+                  "entries": { "$ref": "#/$defs/entries" }
+                }
+              }
+            },
+            "selected_organization": { "type": "string", "minLength": 1 },
+            "consumption_store": { "type": "boolean" },
+            "requests": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "type": "object",
+                "required": ["credential", "request", "now"],
+                "additionalProperties": false,
+                "properties": {
+                  "credential": { "type": "integer", "minimum": 0 },
+                  "request": { "$ref": "#/$defs/request" },
+                  "now": { "type": "integer", "minimum": 0 },
+                  "amount": {
+                    "$ref": "canonical-entry.schema.json#/$defs/amount"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "expected": {
+          "type": "object",
+          "required": ["decisions"],
+          "additionalProperties": false,
+          "properties": {
+            "decisions": {
+              "type": "array",
+              "minItems": 1,
+              "items": { "$ref": "#/$defs/decision" }
+            }
+          }
+        }
+      }
+    },
+    "key_set_name": {
+      "description": "A file keys/<name>.jwks.json.",
+      "type": ["string", "null"],
+      "pattern": "^[a-z0-9-]+$"
+    },
+    "jwt_vector": {
+      "type": "object",
+      "required": [
+        "id",
+        "section",
+        "rationale",
+        "mutation",
+        "input",
+        "expected"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "section": { "$ref": "#/$defs/section" },
+        "rationale": { "$ref": "#/$defs/rationale" },
+        "mutation": { "$ref": "#/$defs/mutation" },
+        "input": {
+          "type": "object",
+          "required": ["token", "now", "verifier", "key_set"],
+          "additionalProperties": false,
+          "properties": {
+            "token": { "type": "string" },
+            "now": { "type": "integer", "minimum": 0 },
+            "verifier": {
+              "type": "object",
+              "required": [
+                "issuer",
+                "audience",
+                "skew",
+                "max_act_depth",
+                "algorithms",
+                "profile",
+                "registry"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "issuer": { "type": "string", "minLength": 1 },
+                "audience": { "type": "string", "minLength": 1 },
+                "skew": { "type": "integer", "minimum": 0 },
+                "max_act_depth": { "type": "integer", "minimum": 0 },
+                "algorithms": {
+                  "type": "array",
+                  "minItems": 1,
+                  "items": { "type": "string" }
+                },
+                "profile": { "enum": ["test", "production"] },
+                "registry": { "$ref": "#/$defs/registry" }
+              }
+            },
+            "key_set": {
+              "type": "object",
+              "required": [
+                "cached",
+                "fetched_at",
+                "cache_period",
+                "last_refetch_at",
+                "refetch_min_interval",
+                "publisher"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "cached": { "$ref": "#/$defs/key_set_name" },
+                "fetched_at": { "type": ["integer", "null"], "minimum": 0 },
+                "cache_period": { "type": "integer", "minimum": 1 },
+                "last_refetch_at": {
+                  "type": ["integer", "null"],
+                  "minimum": 0
+                },
+                "refetch_min_interval": { "type": "integer", "minimum": 0 },
+                "publisher": { "$ref": "#/$defs/key_set_name" }
+              }
+            }
+          }
+        },
+        "expected": {
+          "oneOf": [
+            {
+              "type": "object",
+              "required": [
+                "result",
+                "jti",
+                "parent_jti",
+                "actor_chain",
+                "entries",
+                "refetches"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "result": { "const": "valid" },
+                "jti": { "type": "string" },
+                "parent_jti": { "type": ["string", "null"] },
+                "actor_chain": {
+                  "type": "array",
+                  "items": { "type": "string" }
+                },
+                "entries": {
+                  "type": "array",
+                  "items": { "$ref": "canonical-entry.schema.json" }
+                },
+                "refetches": { "type": "integer", "minimum": 0 }
+              }
+            },
+            {
+              "type": "object",
+              "required": ["result", "reason"],
+              "additionalProperties": false,
+              "properties": {
+                "result": { "const": "refused" },
+                "reason": { "$ref": "#/$defs/reason" }
+              }
+            }
+          ]
+        }
+      }
+    },
+    "challenge_vector": {
+      "type": "object",
+      "required": [
+        "id",
+        "section",
+        "rationale",
+        "mutation",
+        "input",
+        "expected"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "section": { "$ref": "#/$defs/section" },
+        "rationale": { "$ref": "#/$defs/rationale" },
+        "mutation": { "$ref": "#/$defs/mutation" },
+        "input": {
+          "type": "object",
+          "required": ["problem_type", "request"],
+          "additionalProperties": false,
+          "properties": {
+            "problem_type": {
+              "type": "string",
+              "pattern": "/insufficient-scope$"
+            },
+            "request": { "$ref": "#/$defs/request" },
+            "filter_mismatch": {
+              "type": "array",
+              "minItems": 1,
+              "items": { "$ref": "canonical-entry.schema.json#/$defs/name" }
+            }
+          }
+        },
+        "expected": {
+          "type": "object",
+          "required": ["www_authenticate", "problem"],
+          "additionalProperties": false,
+          "properties": {
+            "www_authenticate": {
+              "type": "string",
+              "pattern": "^Bearer error=\"insufficient_scope\", scope=\"[^\"]+\"$"
+            },
+            "problem": { "$ref": "problem-extension.schema.json" }
+          }
+        }
+      }
+    },
+    "registry_vector": {
+      "type": "object",
+      "required": [
+        "id",
+        "section",
+        "rationale",
+        "mutation",
+        "input",
+        "expected"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "section": { "$ref": "#/$defs/section" },
+        "rationale": { "$ref": "#/$defs/rationale" },
+        "mutation": { "$ref": "#/$defs/mutation" },
+        "input": {
+          "type": "object",
+          "required": ["entry"],
+          "additionalProperties": false,
+          "properties": { "entry": { "type": "object" } }
+        },
+        "expected": {
+          "oneOf": [
+            {
+              "type": "object",
+              "required": ["valid"],
+              "additionalProperties": false,
+              "properties": { "valid": { "const": true } }
+            },
+            {
+              "type": "object",
+              "required": ["valid", "refused_by"],
+              "additionalProperties": false,
+              "properties": {
+                "valid": { "const": false },
+                "refused_by": { "enum": ["schema", "checker"] }
+              }
+            }
+          ]
+        }
+      }
+    }
+  }
+}

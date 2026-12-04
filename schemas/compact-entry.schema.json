@@ -1,0 +1,7 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Compact scope entry",
+  "description": "The compact form of one scope entry with one action (docs/semantics.md §2.1). The pattern is the grammar's ABNF: name = [a-z][a-z0-9_]*, idchar = [A-Za-z0-9._-], the tenant segment is never '*', and no whitespace is allowed anywhere.",
+  "type": "string",
+  "pattern": "^[a-z][a-z0-9_]*(\\.[a-z][a-z0-9_]*)*:(read|create|update|delete|send|publish|pay|admin|write)(:[A-Za-z0-9._-]+(/([A-Za-z0-9._-]+|\\*))*)?(\\[[a-z][a-z0-9_]*=[A-Za-z0-9._-]+(\\|[A-Za-z0-9._-]+)*(;[a-z][a-z0-9_]*=[A-Za-z0-9._-]+(\\|[A-Za-z0-9._-]+)*)*\\])?$"
+}

@@ -1,0 +1,1395 @@
+{
+  "suite": "narrowing",
+  "vectors": [
+    {
+      "id": "narrowing-001",
+      "section": "3.5",
+      "rationale": "§3.5: an identical entry set is a subset",
+      "mutation": "Require a narrowing to remove at least one entry or action.",
+      "input": {
+        "registry": [
+          "git"
+        ],
+        "parent": {
+          "entries": [
+            "git.repo:read:org_8f3/col_1"
+          ],
+          "exp": 2000000000
+        },
+        "child": {
+          "entries": [
+            "git.repo:read:org_8f3/col_1"
+          ],
+          "exp": 1999999000
+        }
+      },
+      "expected": {
+        "result": "subset"
+      }
+    },
+    {
+      "id": "narrowing-002",
+      "section": "3.5",
+      "rationale": "§3.5: a qualified entry narrows a coarse parent",
+      "mutation": "Refuse a child whose object type the parent does not name.",
+      "input": {
+        "registry": [
+          "git"
+        ],
+        "parent": {
+          "entries": [
+            "git:read"
+          ],
+          "exp": 2000000000
+        },
+        "child": {
+          "entries": [
+            "git.repo:read:org_8f3/col_2a91"
+          ],
+          "exp": 1999999000
+        }
+      },
+      "expected": {
+        "result": "subset"
+      }
+    },
+    {
+      "id": "narrowing-003",
+      "section": "3.5",
+      "rationale": "§3.5: a coarse child is wider than a qualified parent and is refused, never intersected",
+      "mutation": "Answer a non-subset request with the intersection instead of refusing.",
+      "input": {
+        "registry": [
+          "git"
+        ],
+        "parent": {
+          "entries": [
+            "git.repo:read:org_8f3/col_2a91"
+          ],
+          "exp": 2000000000
+        },
+        "child": {
+          "entries": [
+            "git:read"
+          ],
+          "exp": 1999999000
+        }
+      },
+      "expected": {
+        "result": "refused",
+        "reason": "not_subset",
+        "uncovered": [
+          {
+            "type": "https://metacraft-labs.com/authz/git",
+            "actions": [
+              "read"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "narrowing-004",
+      "section": "3.5",
+      "rationale": "§3.5: a child with no resources is wider than a parent with resources",
+      "mutation": "Treat an absent child resources member as matched by any parent pattern.",
+      "input": {
+        "registry": [
+          "git"
+        ],
+        "parent": {
+          "entries": [
+            "git.repo:read:org_8f3/col_1"
+          ],
+          "exp": 2000000000
+        },
+        "child": {
+          "entries": [
+            "git.repo:read"
+          ],
+          "exp": 1999999000
+        }
+      },
+      "expected": {
+        "result": "refused",
+        "reason": "not_subset",
+        "uncovered": [
+          {
+            "type": "https://metacraft-labs.com/authz/git",
+            "actions": [
+              "read"
+            ],
+            "object_type": "repo"
+          }
+        ]
+      }
+    },
+    {
+      "id": "narrowing-005",
+      "section": "3.5",
+      "rationale": "§3.5: a child's actions in the closure of the parent's: read under update",
+      "mutation": "Compare child actions with the parent's stored actions instead of their closure.",
+      "input": {
+        "registry": [
+          "git"
+        ],
+        "parent": {
+          "entries": [
+            "git.repo:update:org_8f3/col_1"
+          ],
+          "exp": 2000000000
+        },
+        "child": {
+          "entries": [
+            "git.repo:read:org_8f3/col_1"
+          ],
+          "exp": 1999999000
+        }
+      },
+      "expected": {
+        "result": "subset"
+      }
+    },
+    {
+      "id": "narrowing-006",
+      "section": "3.5",
+      "rationale": "§3.5: update is not in the closure of read",
+      "mutation": "Let read imply update.",
+      "input": {
+        "registry": [
+          "git"
+        ],
+        "parent": {
+          "entries": [
+            "git.repo:read:org_8f3/col_1"
+          ],
+          "exp": 2000000000
+        },
+        "child": {
+          "entries": [
+            "git.repo:update:org_8f3/col_1"
+          ],
+          "exp": 1999999000
+        }
+      },
+      "expected": {
+        "result": "refused",
+        "reason": "not_subset",
+        "uncovered": [
+          {
+            "type": "https://metacraft-labs.com/authz/git",
+            "actions": [
+              "update"
+            ],
+            "object_type": "repo",
+            "resources": [
+              "org_8f3/col_1"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "narrowing-007",
+      "section": "3.5",
+      "rationale": "§3.5 and §2.3: pay cannot be narrowed from admin",
+      "mutation": "Add pay to admin's closure.",
+      "input": {
+        "registry": [
+          "billing"
+        ],
+        "parent": {
+          "entries": [
+            "billing:admin"
+          ],
+          "exp": 2000000000
+        },
+        "child": {
+          "entries": [
+            "billing.subscription:pay:cus_41c"
+          ],
+          "exp": 1999999000
+        }
+      },
+      "expected": {
+        "result": "refused",
+        "reason": "not_subset",
+        "uncovered": [
+          {
+            "type": "https://metacraft-labs.com/authz/billing",
+            "actions": [
+              "pay"
+            ],
+            "object_type": "subscription",
+            "resources": [
+              "cus_41c"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "narrowing-008",
+      "section": "3.5",
+      "rationale": "§3.5: one of the write alias's actions narrows it",
+      "mutation": "Keep write unexpanded so that delete is not found under it.",
+      "input": {
+        "registry": [
+          "git"
+        ],
+        "parent": {
+          "entries": [
+            "git:write"
+          ],
+          "exp": 2000000000
+        },
+        "child": {
+          "entries": [
+            "git.repo:delete:org_8f3/col_1"
+          ],
+          "exp": 1999999000
+        }
+      },
+      "expected": {
+        "result": "subset"
+      }
+    },
+    {
+      "id": "narrowing-009",
+      "section": "3.5",
+      "rationale": "§3.5: a longer pattern under a prefix parent is a subset",
+      "mutation": "Require a child pattern to equal a parent pattern.",
+      "input": {
+        "registry": [
+          "git"
+        ],
+        "parent": {
+          "entries": [
+            "git.repo:read:org_8f3"
+          ],
+          "exp": 2000000000
+        },
+        "child": {
+          "entries": [
+            "git.repo:read:org_8f3/col_1"
+          ],
+          "exp": 1999999000
+        }
+      },
+      "expected": {
+        "result": "subset"
+      }
+    },
+    {
+      "id": "narrowing-010",
+      "section": "3.5",
+      "rationale": "§3.5: a sibling resource is not a subset",
+      "mutation": "Compare patterns by their tenant segment only.",
+      "input": {
+        "registry": [
+          "git"
+        ],
+        "parent": {
+          "entries": [
+            "git.repo:read:org_8f3/col_a"
+          ],
+          "exp": 2000000000
+        },
+        "child": {
+          "entries": [
+            "git.repo:read:org_8f3/col_b"
+          ],
+          "exp": 1999999000
+        }
+      },
+      "expected": {
+        "result": "refused",
+        "reason": "not_subset",
+        "uncovered": [
+          {
+            "type": "https://metacraft-labs.com/authz/git",
+            "actions": [
+              "read"
+            ],
+            "object_type": "repo",
+            "resources": [
+              "org_8f3/col_b"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "narrowing-011",
+      "section": "3.5",
+      "rationale": "§3.5: a fixed segment narrows '*'",
+      "mutation": "Treat '*' in the parent as a literal segment.",
+      "input": {
+        "registry": [
+          "git"
+        ],
+        "parent": {
+          "entries": [
+            "git.repo:read:org_8f3/*"
+          ],
+          "exp": 2000000000
+        },
+        "child": {
+          "entries": [
+            "git.repo:read:org_8f3/col_a"
+          ],
+          "exp": 1999999000
+        }
+      },
+      "expected": {
+        "result": "subset"
+      }
+    },
+    {
+      "id": "narrowing-012",
+      "section": "3.5",
+      "rationale": "§3.5: a '*' in the child is matched only by '*' or a shorter parent, not by a fixed segment",
+      "mutation": "Let a parent's fixed segment match a child's '*'.",
+      "input": {
+        "registry": [
+          "git"
+        ],
+        "parent": {
+          "entries": [
+            "git.repo:read:org_8f3/col_a"
+          ],
+          "exp": 2000000000
+        },
+        "child": {
+          "entries": [
+            "git.repo:read:org_8f3/*"
+          ],
+          "exp": 1999999000
+        }
+      },
+      "expected": {
+        "result": "refused",
+        "reason": "not_subset",
+        "uncovered": [
+          {
+            "type": "https://metacraft-labs.com/authz/git",
+            "actions": [
+              "read"
+            ],
+            "object_type": "repo",
+            "resources": [
+              "org_8f3/*"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "narrowing-013",
+      "section": "3.5",
+      "rationale": "§3.5: a '*' in the child is matched by '*' in the parent at the same position",
+      "mutation": "Refuse every child pattern containing '*'.",
+      "input": {
+        "registry": [
+          "git"
+        ],
+        "parent": {
+          "entries": [
+            "git.repo:read:org_8f3/*"
+          ],
+          "exp": 2000000000
+        },
+        "child": {
+          "entries": [
+            "git.repo:read:org_8f3/*"
+          ],
+          "exp": 1999999000
+        }
+      },
+      "expected": {
+        "result": "subset"
+      }
+    },
+    {
+      "id": "narrowing-014",
+      "section": "3.5",
+      "rationale": "§3.5: a '*' in the child is matched by a shorter parent",
+      "mutation": "Require a parent to have '*' wherever the child has '*'.",
+      "input": {
+        "registry": [
+          "git"
+        ],
+        "parent": {
+          "entries": [
+            "git.repo:read:org_8f3"
+          ],
+          "exp": 2000000000
+        },
+        "child": {
+          "entries": [
+            "git.repo:read:org_8f3/*"
+          ],
+          "exp": 1999999000
+        }
+      },
+      "expected": {
+        "result": "subset"
+      }
+    },
+    {
+      "id": "narrowing-015",
+      "section": "3.5",
+      "rationale": "§3.5: a parent '*' matches a fixed child segment in the middle of a longer child",
+      "mutation": "Match '*' only against the last segment of the child.",
+      "input": {
+        "registry": [
+          "files"
+        ],
+        "parent": {
+          "entries": [
+            "files.object:read:org_8f3/*"
+          ],
+          "exp": 2000000000
+        },
+        "child": {
+          "entries": [
+            "files.object:read:org_8f3/col_1/obj_9"
+          ],
+          "exp": 1999999000
+        }
+      },
+      "expected": {
+        "result": "subset"
+      }
+    },
+    {
+      "id": "narrowing-016",
+      "section": "3.5",
+      "rationale": "§3.5: another service is not a subset",
+      "mutation": "Ignore the service when comparing entries.",
+      "input": {
+        "registry": [
+          "billing",
+          "git"
+        ],
+        "parent": {
+          "entries": [
+            "git:read"
+          ],
+          "exp": 2000000000
+        },
+        "child": {
+          "entries": [
+            "billing:read"
+          ],
+          "exp": 1999999000
+        }
+      },
+      "expected": {
+        "result": "refused",
+        "reason": "not_subset",
+        "uncovered": [
+          {
+            "type": "https://metacraft-labs.com/authz/billing",
+            "actions": [
+              "read"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "narrowing-017",
+      "section": "3.5",
+      "rationale": "§3.5: another tenant is not a subset",
+      "mutation": "Skip the tenant segment when matching patterns.",
+      "input": {
+        "registry": [
+          "git"
+        ],
+        "parent": {
+          "entries": [
+            "git.repo:read:org_8f3"
+          ],
+          "exp": 2000000000
+        },
+        "child": {
+          "entries": [
+            "git.repo:read:org_other/col_1"
+          ],
+          "exp": 1999999000
+        }
+      },
+      "expected": {
+        "result": "refused",
+        "reason": "not_subset",
+        "uncovered": [
+          {
+            "type": "https://metacraft-labs.com/authz/git",
+            "actions": [
+              "read"
+            ],
+            "object_type": "repo",
+            "resources": [
+              "org_other/col_1"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "narrowing-018",
+      "section": "3.5",
+      "rationale": "§3.5: a dotted extension of the parent's object type is a subset",
+      "mutation": "Require object types to be equal.",
+      "input": {
+        "registry": [
+          "isonim"
+        ],
+        "parent": {
+          "entries": [
+            "isonim.app:read:iso_7"
+          ],
+          "exp": 2000000000
+        },
+        "child": {
+          "entries": [
+            "isonim.app.secret:read:iso_7/app_1/sec_2"
+          ],
+          "exp": 1999999000
+        }
+      },
+      "expected": {
+        "result": "subset"
+      }
+    },
+    {
+      "id": "narrowing-019",
+      "section": "3.5",
+      "rationale": "§3.5: a shorter object type than the parent's is not a subset",
+      "mutation": "Test the object type prefix in both directions.",
+      "input": {
+        "registry": [
+          "isonim"
+        ],
+        "parent": {
+          "entries": [
+            "isonim.app.secret:read:iso_7"
+          ],
+          "exp": 2000000000
+        },
+        "child": {
+          "entries": [
+            "isonim.app:read:iso_7"
+          ],
+          "exp": 1999999000
+        }
+      },
+      "expected": {
+        "result": "refused",
+        "reason": "not_subset",
+        "uncovered": [
+          {
+            "type": "https://metacraft-labs.com/authz/isonim",
+            "actions": [
+              "read"
+            ],
+            "object_type": "app",
+            "resources": [
+              "iso_7"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "narrowing-020",
+      "section": "3.5",
+      "rationale": "§3.5: a child filter naming a subset of the parent's values is a subset",
+      "mutation": "Require the child's filter to equal the parent's.",
+      "input": {
+        "registry": [
+          "codetracer"
+        ],
+        "parent": {
+          "entries": [
+            "codetracer.trace:read:org_8f3[environment=development|staging]"
+          ],
+          "exp": 2000000000
+        },
+        "child": {
+          "entries": [
+            "codetracer.trace:read:org_8f3[environment=development]"
+          ],
+          "exp": 1999999000
+        }
+      },
+      "expected": {
+        "result": "subset"
+      }
+    },
+    {
+      "id": "narrowing-021",
+      "section": "3.5",
+      "rationale": "§3.5: dropping the parent's filter widens and is refused",
+      "mutation": "Treat an absent child filter as narrower than any.",
+      "input": {
+        "registry": [
+          "codetracer"
+        ],
+        "parent": {
+          "entries": [
+            "codetracer.trace:read:org_8f3[environment=development]"
+          ],
+          "exp": 2000000000
+        },
+        "child": {
+          "entries": [
+            "codetracer.trace:read:org_8f3"
+          ],
+          "exp": 1999999000
+        }
+      },
+      "expected": {
+        "result": "refused",
+        "reason": "not_subset",
+        "uncovered": [
+          {
+            "type": "https://metacraft-labs.com/authz/codetracer",
+            "actions": [
+              "read"
+            ],
+            "object_type": "trace",
+            "resources": [
+              "org_8f3"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "narrowing-022",
+      "section": "3.5",
+      "rationale": "§3.5: a value the parent's filter does not admit is refused",
+      "mutation": "Compare only the attribute names of the filters.",
+      "input": {
+        "registry": [
+          "codetracer"
+        ],
+        "parent": {
+          "entries": [
+            "codetracer.trace:read:org_8f3[environment=development]"
+          ],
+          "exp": 2000000000
+        },
+        "child": {
+          "entries": [
+            "codetracer.trace:read:org_8f3[environment=production]"
+          ],
+          "exp": 1999999000
+        }
+      },
+      "expected": {
+        "result": "refused",
+        "reason": "not_subset",
+        "uncovered": [
+          {
+            "type": "https://metacraft-labs.com/authz/codetracer",
+            "actions": [
+              "read"
+            ],
+            "object_type": "trace",
+            "resources": [
+              "org_8f3"
+            ],
+            "filter": {
+              "environment": [
+                "production"
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "narrowing-023",
+      "section": "3.5",
+      "rationale": "§3.5: a child may add a filter attribute the parent does not name",
+      "mutation": "Require the child filter's attributes to be exactly the parent's.",
+      "input": {
+        "registry": [
+          "codetracer"
+        ],
+        "parent": {
+          "entries": [
+            "codetracer.trace:read:org_8f3[environment=development]"
+          ],
+          "exp": 2000000000
+        },
+        "child": {
+          "entries": [
+            "codetracer.trace:read:org_8f3[environment=development;region=eu]"
+          ],
+          "exp": 1999999000
+        }
+      },
+      "expected": {
+        "result": "subset"
+      }
+    },
+    {
+      "id": "narrowing-024",
+      "section": "3.5",
+      "rationale": "§3.5: a filter narrows an unfiltered parent",
+      "mutation": "Refuse a child filter when the parent has none.",
+      "input": {
+        "registry": [
+          "codetracer"
+        ],
+        "parent": {
+          "entries": [
+            "codetracer.trace:read:org_8f3"
+          ],
+          "exp": 2000000000
+        },
+        "child": {
+          "entries": [
+            "codetracer.trace:read:org_8f3[environment=development]"
+          ],
+          "exp": 1999999000
+        }
+      },
+      "expected": {
+        "result": "subset"
+      }
+    },
+    {
+      "id": "narrowing-025",
+      "section": "3.5",
+      "rationale": "§3.5: a smaller max_requests is no looser",
+      "mutation": "Require child limits to equal the parent's.",
+      "input": {
+        "registry": [
+          "git"
+        ],
+        "parent": {
+          "entries": [
+            {
+              "type": "https://metacraft-labs.com/authz/git",
+              "actions": [
+                "read"
+              ],
+              "object_type": "repo",
+              "resources": [
+                "org_8f3/col_1"
+              ],
+              "limits": {
+                "max_requests": 5
+              }
+            }
+          ],
+          "exp": 2000000000
+        },
+        "child": {
+          "entries": [
+            {
+              "type": "https://metacraft-labs.com/authz/git",
+              "actions": [
+                "read"
+              ],
+              "object_type": "repo",
+              "resources": [
+                "org_8f3/col_1"
+              ],
+              "limits": {
+                "max_requests": 3
+              }
+            }
+          ],
+          "exp": 1999999000
+        }
+      },
+      "expected": {
+        "result": "subset"
+      }
+    },
+    {
+      "id": "narrowing-026",
+      "section": "3.5",
+      "rationale": "§3.5: a larger max_requests is looser and refused",
+      "mutation": "Ignore limits when comparing entries.",
+      "input": {
+        "registry": [
+          "git"
+        ],
+        "parent": {
+          "entries": [
+            {
+              "type": "https://metacraft-labs.com/authz/git",
+              "actions": [
+                "read"
+              ],
+              "object_type": "repo",
+              "resources": [
+                "org_8f3/col_1"
+              ],
+              "limits": {
+                "max_requests": 5
+              }
+            }
+          ],
+          "exp": 2000000000
+        },
+        "child": {
+          "entries": [
+            {
+              "type": "https://metacraft-labs.com/authz/git",
+              "actions": [
+                "read"
+              ],
+              "object_type": "repo",
+              "resources": [
+                "org_8f3/col_1"
+              ],
+              "limits": {
+                "max_requests": 10
+              }
+            }
+          ],
+          "exp": 1999999000
+        }
+      },
+      "expected": {
+        "result": "refused",
+        "reason": "not_subset",
+        "uncovered": [
+          {
+            "type": "https://metacraft-labs.com/authz/git",
+            "actions": [
+              "read"
+            ],
+            "object_type": "repo",
+            "resources": [
+              "org_8f3/col_1"
+            ],
+            "limits": {
+              "max_requests": 10
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "narrowing-027",
+      "section": "3.5",
+      "rationale": "§3.5: dropping a limit the parent carries is looser and refused",
+      "mutation": "Treat an absent child limit as satisfying any parent limit.",
+      "input": {
+        "registry": [
+          "git"
+        ],
+        "parent": {
+          "entries": [
+            {
+              "type": "https://metacraft-labs.com/authz/git",
+              "actions": [
+                "read"
+              ],
+              "object_type": "repo",
+              "resources": [
+                "org_8f3/col_1"
+              ],
+              "limits": {
+                "max_requests": 5
+              }
+            }
+          ],
+          "exp": 2000000000
+        },
+        "child": {
+          "entries": [
+            "git.repo:read:org_8f3/col_1"
+          ],
+          "exp": 1999999000
+        }
+      },
+      "expected": {
+        "result": "refused",
+        "reason": "not_subset",
+        "uncovered": [
+          {
+            "type": "https://metacraft-labs.com/authz/git",
+            "actions": [
+              "read"
+            ],
+            "object_type": "repo",
+            "resources": [
+              "org_8f3/col_1"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "narrowing-028",
+      "section": "3.5",
+      "rationale": "§3.5: a smaller max_amount of the same currency is no looser",
+      "mutation": "Compare amounts as strings.",
+      "input": {
+        "registry": [
+          "billing"
+        ],
+        "parent": {
+          "entries": [
+            {
+              "type": "https://metacraft-labs.com/authz/billing",
+              "actions": [
+                "pay"
+              ],
+              "object_type": "subscription",
+              "resources": [
+                "cus_41c"
+              ],
+              "limits": {
+                "max_amount": {
+                  "value": 5000,
+                  "unit": "minor",
+                  "currency": "usd"
+                }
+              }
+            }
+          ],
+          "exp": 2000000000
+        },
+        "child": {
+          "entries": [
+            {
+              "type": "https://metacraft-labs.com/authz/billing",
+              "actions": [
+                "pay"
+              ],
+              "object_type": "subscription",
+              "resources": [
+                "cus_41c"
+              ],
+              "limits": {
+                "max_amount": {
+                  "value": 1000,
+                  "unit": "minor",
+                  "currency": "usd"
+                }
+              }
+            }
+          ],
+          "exp": 1999999000
+        }
+      },
+      "expected": {
+        "result": "subset"
+      }
+    },
+    {
+      "id": "narrowing-029",
+      "section": "3.5",
+      "rationale": "§3.5: a larger max_amount is looser and refused",
+      "mutation": "Ignore max_amount when comparing limits.",
+      "input": {
+        "registry": [
+          "billing"
+        ],
+        "parent": {
+          "entries": [
+            {
+              "type": "https://metacraft-labs.com/authz/billing",
+              "actions": [
+                "pay"
+              ],
+              "object_type": "subscription",
+              "resources": [
+                "cus_41c"
+              ],
+              "limits": {
+                "max_amount": {
+                  "value": 5000,
+                  "unit": "minor",
+                  "currency": "usd"
+                }
+              }
+            }
+          ],
+          "exp": 2000000000
+        },
+        "child": {
+          "entries": [
+            {
+              "type": "https://metacraft-labs.com/authz/billing",
+              "actions": [
+                "pay"
+              ],
+              "object_type": "subscription",
+              "resources": [
+                "cus_41c"
+              ],
+              "limits": {
+                "max_amount": {
+                  "value": 9000,
+                  "unit": "minor",
+                  "currency": "usd"
+                }
+              }
+            }
+          ],
+          "exp": 1999999000
+        }
+      },
+      "expected": {
+        "result": "refused",
+        "reason": "not_subset",
+        "uncovered": [
+          {
+            "type": "https://metacraft-labs.com/authz/billing",
+            "actions": [
+              "pay"
+            ],
+            "object_type": "subscription",
+            "resources": [
+              "cus_41c"
+            ],
+            "limits": {
+              "max_amount": {
+                "value": 9000,
+                "unit": "minor",
+                "currency": "usd"
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "narrowing-030",
+      "section": "3.5",
+      "rationale": "§3.5: a max_amount in another currency is not comparable and is refused",
+      "mutation": "Compare max_amount values without their currency.",
+      "input": {
+        "registry": [
+          "billing"
+        ],
+        "parent": {
+          "entries": [
+            {
+              "type": "https://metacraft-labs.com/authz/billing",
+              "actions": [
+                "pay"
+              ],
+              "object_type": "subscription",
+              "resources": [
+                "cus_41c"
+              ],
+              "limits": {
+                "max_amount": {
+                  "value": 5000,
+                  "unit": "minor",
+                  "currency": "usd"
+                }
+              }
+            }
+          ],
+          "exp": 2000000000
+        },
+        "child": {
+          "entries": [
+            {
+              "type": "https://metacraft-labs.com/authz/billing",
+              "actions": [
+                "pay"
+              ],
+              "object_type": "subscription",
+              "resources": [
+                "cus_41c"
+              ],
+              "limits": {
+                "max_amount": {
+                  "value": 1000,
+                  "unit": "minor",
+                  "currency": "eur"
+                }
+              }
+            }
+          ],
+          "exp": 1999999000
+        }
+      },
+      "expected": {
+        "result": "refused",
+        "reason": "not_subset",
+        "uncovered": [
+          {
+            "type": "https://metacraft-labs.com/authz/billing",
+            "actions": [
+              "pay"
+            ],
+            "object_type": "subscription",
+            "resources": [
+              "cus_41c"
+            ],
+            "limits": {
+              "max_amount": {
+                "value": 1000,
+                "unit": "minor",
+                "currency": "eur"
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "narrowing-031",
+      "section": "3.5",
+      "rationale": "§3.5: limits narrow an unlimited parent",
+      "mutation": "Refuse any child limit the parent does not carry.",
+      "input": {
+        "registry": [
+          "git"
+        ],
+        "parent": {
+          "entries": [
+            "git.repo:read:org_8f3/col_1"
+          ],
+          "exp": 2000000000
+        },
+        "child": {
+          "entries": [
+            {
+              "type": "https://metacraft-labs.com/authz/git",
+              "actions": [
+                "read"
+              ],
+              "object_type": "repo",
+              "resources": [
+                "org_8f3/col_1"
+              ],
+              "limits": {
+                "max_requests": 1
+              }
+            }
+          ],
+          "exp": 1999999000
+        }
+      },
+      "expected": {
+        "result": "subset"
+      }
+    },
+    {
+      "id": "narrowing-032",
+      "section": "3.5",
+      "rationale": "§3.5: the child's exp may not be later than the parent's",
+      "mutation": "Skip the exp comparison.",
+      "input": {
+        "registry": [
+          "git"
+        ],
+        "parent": {
+          "entries": [
+            "git:read"
+          ],
+          "exp": 1999999000
+        },
+        "child": {
+          "entries": [
+            "git:read"
+          ],
+          "exp": 2000000000
+        }
+      },
+      "expected": {
+        "result": "refused",
+        "reason": "exp_later"
+      }
+    },
+    {
+      "id": "narrowing-033",
+      "section": "3.5",
+      "rationale": "§3.5: each child entry is covered by one parent entry, never by a union of two",
+      "mutation": "Accept a child entry whose actions are covered by the union of several parent entries.",
+      "input": {
+        "registry": [
+          "git"
+        ],
+        "parent": {
+          "entries": [
+            "git.repo:create:org_8f3",
+            "git.repo:update:org_8f3/col_a"
+          ],
+          "exp": 2000000000
+        },
+        "child": {
+          "entries": [
+            {
+              "type": "https://metacraft-labs.com/authz/git",
+              "actions": [
+                "create",
+                "update"
+              ],
+              "object_type": "repo",
+              "resources": [
+                "org_8f3/col_a"
+              ]
+            }
+          ],
+          "exp": 1999999000
+        }
+      },
+      "expected": {
+        "result": "refused",
+        "reason": "not_subset",
+        "uncovered": [
+          {
+            "type": "https://metacraft-labs.com/authz/git",
+            "actions": [
+              "create",
+              "update"
+            ],
+            "object_type": "repo",
+            "resources": [
+              "org_8f3/col_a"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "narrowing-034",
+      "section": "3.5",
+      "rationale": "§3.5 and §2.2: a refusal names every uncovered entry of the canonical child set, and only those",
+      "mutation": "Stop at the first uncovered entry, or name covered entries too.",
+      "input": {
+        "registry": [
+          "git"
+        ],
+        "parent": {
+          "entries": [
+            "git.repo:read:org_8f3"
+          ],
+          "exp": 2000000000
+        },
+        "child": {
+          "entries": [
+            "git.repo:read:org_8f3/col_1",
+            "git.repo:delete:org_8f3/col_1",
+            "git:read",
+            "git.repo:read:org_8f3/col_2"
+          ],
+          "exp": 1999999000
+        }
+      },
+      "expected": {
+        "result": "refused",
+        "reason": "not_subset",
+        "uncovered": [
+          {
+            "type": "https://metacraft-labs.com/authz/git",
+            "actions": [
+              "delete",
+              "read"
+            ],
+            "object_type": "repo",
+            "resources": [
+              "org_8f3/col_1"
+            ]
+          },
+          {
+            "type": "https://metacraft-labs.com/authz/git",
+            "actions": [
+              "read"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "narrowing-035",
+      "section": "3.5",
+      "rationale": "§3.5: a child entry covered by the second of two parent entries is a subset",
+      "mutation": "Compare each child entry with the first parent entry only.",
+      "input": {
+        "registry": [
+          "billing",
+          "git"
+        ],
+        "parent": {
+          "entries": [
+            "billing:read",
+            "git.repo:update:org_8f3"
+          ],
+          "exp": 2000000000
+        },
+        "child": {
+          "entries": [
+            "git.repo:read:org_8f3/col_1"
+          ],
+          "exp": 1999999000
+        }
+      },
+      "expected": {
+        "result": "subset"
+      }
+    },
+    {
+      "id": "narrowing-036",
+      "section": "2.5",
+      "rationale": "§2.5 and §3.5: a pattern longer than its object type's resources is refused when narrowing",
+      "mutation": "Skip the registry's segment structure when narrowing.",
+      "input": {
+        "registry": [
+          "git"
+        ],
+        "parent": {
+          "entries": [
+            "git:read"
+          ],
+          "exp": 2000000000
+        },
+        "child": {
+          "entries": [
+            "git.repo:read:org_8f3/col_1/extra"
+          ],
+          "exp": 1999999000
+        }
+      },
+      "expected": {
+        "result": "refused",
+        "reason": "pattern_too_long"
+      }
+    },
+    {
+      "id": "narrowing-037",
+      "section": "3.5",
+      "rationale": "§3.5 and §2.6: an undeclared filter value is refused when narrowing",
+      "mutation": "Skip the registry's filter declarations when narrowing.",
+      "input": {
+        "registry": [
+          "codetracer"
+        ],
+        "parent": {
+          "entries": [
+            "codetracer.trace:read:org_8f3"
+          ],
+          "exp": 2000000000
+        },
+        "child": {
+          "entries": [
+            "codetracer.trace:read:org_8f3[environment=qa]"
+          ],
+          "exp": 1999999000
+        }
+      },
+      "expected": {
+        "result": "refused",
+        "reason": "undeclared_filter_value"
+      }
+    }
+  ]
+}

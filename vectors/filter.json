@@ -1,0 +1,748 @@
+{
+  "suite": "filter",
+  "vectors": [
+    {
+      "id": "filter-001",
+      "section": "2.6",
+      "rationale": "§2.6: a filtered entry covers a resource whose attribute has an admitted value",
+      "mutation": "Refuse every request under a filtered entry instead of returning the filter to the service.",
+      "input": {
+        "registry": [
+          "codetracer"
+        ],
+        "entries": [
+          "codetracer.trace:read:org_8f3[environment=development]"
+        ],
+        "selected_organization": "org_8f3",
+        "request": {
+          "service": "codetracer",
+          "object_type": "trace",
+          "action": "read",
+          "resources": [
+            "org_8f3/tr_dev"
+          ]
+        },
+        "service_records": {
+          "attributes": {
+            "tr_dev": {
+              "environment": "development",
+              "region": "eu"
+            },
+            "tr_prod": {
+              "environment": "production",
+              "region": "eu"
+            },
+            "tr_stg": {
+              "environment": "staging",
+              "region": "us"
+            },
+            "tr_none": {
+              "region": "eu"
+            }
+          }
+        }
+      },
+      "expected": {
+        "decision": "covered"
+      }
+    },
+    {
+      "id": "filter-002",
+      "section": "2.6",
+      "rationale": "§2.6 and §6.1: a resource whose attribute is not admitted is refused, naming the attribute and not its value",
+      "mutation": "Cover the request whatever the resource's attributes, treating the filter as advisory.",
+      "input": {
+        "registry": [
+          "codetracer"
+        ],
+        "entries": [
+          "codetracer.trace:read:org_8f3[environment=development]"
+        ],
+        "selected_organization": "org_8f3",
+        "request": {
+          "service": "codetracer",
+          "object_type": "trace",
+          "action": "read",
+          "resources": [
+            "org_8f3/tr_prod"
+          ]
+        },
+        "service_records": {
+          "attributes": {
+            "tr_dev": {
+              "environment": "development",
+              "region": "eu"
+            },
+            "tr_prod": {
+              "environment": "production",
+              "region": "eu"
+            },
+            "tr_stg": {
+              "environment": "staging",
+              "region": "us"
+            },
+            "tr_none": {
+              "region": "eu"
+            }
+          }
+        }
+      },
+      "expected": {
+        "decision": "insufficient_scope",
+        "required_scope": "codetracer.trace:read:org_8f3/tr_prod",
+        "filter_mismatch": [
+          "environment"
+        ]
+      }
+    },
+    {
+      "id": "filter-003",
+      "section": "2.6",
+      "rationale": "§2.6: a resource whose attribute the service cannot determine does not match",
+      "mutation": "Treat an attribute the service cannot determine as matching.",
+      "input": {
+        "registry": [
+          "codetracer"
+        ],
+        "entries": [
+          "codetracer.trace:read:org_8f3[environment=development]"
+        ],
+        "selected_organization": "org_8f3",
+        "request": {
+          "service": "codetracer",
+          "object_type": "trace",
+          "action": "read",
+          "resources": [
+            "org_8f3/tr_none"
+          ]
+        },
+        "service_records": {
+          "attributes": {
+            "tr_dev": {
+              "environment": "development",
+              "region": "eu"
+            },
+            "tr_prod": {
+              "environment": "production",
+              "region": "eu"
+            },
+            "tr_stg": {
+              "environment": "staging",
+              "region": "us"
+            },
+            "tr_none": {
+              "region": "eu"
+            }
+          }
+        }
+      },
+      "expected": {
+        "decision": "insufficient_scope",
+        "required_scope": "codetracer.trace:read:org_8f3/tr_none",
+        "filter_mismatch": [
+          "environment"
+        ]
+      }
+    },
+    {
+      "id": "filter-004",
+      "section": "2.6",
+      "rationale": "§2.6: values within one attribute are ORed",
+      "mutation": "AND the values of one attribute instead of ORing them.",
+      "input": {
+        "registry": [
+          "codetracer"
+        ],
+        "entries": [
+          "codetracer.trace:read:org_8f3[environment=development|staging]"
+        ],
+        "selected_organization": "org_8f3",
+        "request": {
+          "service": "codetracer",
+          "object_type": "trace",
+          "action": "read",
+          "resources": [
+            "org_8f3/tr_stg"
+          ]
+        },
+        "service_records": {
+          "attributes": {
+            "tr_dev": {
+              "environment": "development",
+              "region": "eu"
+            },
+            "tr_prod": {
+              "environment": "production",
+              "region": "eu"
+            },
+            "tr_stg": {
+              "environment": "staging",
+              "region": "us"
+            },
+            "tr_none": {
+              "region": "eu"
+            }
+          }
+        }
+      },
+      "expected": {
+        "decision": "covered"
+      }
+    },
+    {
+      "id": "filter-005",
+      "section": "2.6",
+      "rationale": "§2.6: attributes are ANDed; the failing one is named",
+      "mutation": "OR the attributes of a filter instead of ANDing them.",
+      "input": {
+        "registry": [
+          "codetracer"
+        ],
+        "entries": [
+          "codetracer.trace:read:org_8f3[environment=development;region=us]"
+        ],
+        "selected_organization": "org_8f3",
+        "request": {
+          "service": "codetracer",
+          "object_type": "trace",
+          "action": "read",
+          "resources": [
+            "org_8f3/tr_dev"
+          ]
+        },
+        "service_records": {
+          "attributes": {
+            "tr_dev": {
+              "environment": "development",
+              "region": "eu"
+            },
+            "tr_prod": {
+              "environment": "production",
+              "region": "eu"
+            },
+            "tr_stg": {
+              "environment": "staging",
+              "region": "us"
+            },
+            "tr_none": {
+              "region": "eu"
+            }
+          }
+        }
+      },
+      "expected": {
+        "decision": "insufficient_scope",
+        "required_scope": "codetracer.trace:read:org_8f3/tr_dev",
+        "filter_mismatch": [
+          "region"
+        ]
+      }
+    },
+    {
+      "id": "filter-006",
+      "section": "6.1",
+      "rationale": "§6.1: every failing attribute is named, sorted",
+      "mutation": "Report only the first failing attribute in filter_mismatch.",
+      "input": {
+        "registry": [
+          "codetracer"
+        ],
+        "entries": [
+          "codetracer.trace:read:org_8f3[region=us;environment=development]"
+        ],
+        "selected_organization": "org_8f3",
+        "request": {
+          "service": "codetracer",
+          "object_type": "trace",
+          "action": "read",
+          "resources": [
+            "org_8f3/tr_prod"
+          ]
+        },
+        "service_records": {
+          "attributes": {
+            "tr_dev": {
+              "environment": "development",
+              "region": "eu"
+            },
+            "tr_prod": {
+              "environment": "production",
+              "region": "eu"
+            },
+            "tr_stg": {
+              "environment": "staging",
+              "region": "us"
+            },
+            "tr_none": {
+              "region": "eu"
+            }
+          }
+        }
+      },
+      "expected": {
+        "decision": "insufficient_scope",
+        "required_scope": "codetracer.trace:read:org_8f3/tr_prod",
+        "filter_mismatch": [
+          "environment",
+          "region"
+        ]
+      }
+    },
+    {
+      "id": "filter-007",
+      "section": "2.6",
+      "rationale": "§2.6: an update that keeps the filtered attribute is covered",
+      "mutation": "Refuse every update under a filtered entry.",
+      "input": {
+        "registry": [
+          "codetracer"
+        ],
+        "entries": [
+          "codetracer.trace:update:org_8f3[environment=development]"
+        ],
+        "selected_organization": "org_8f3",
+        "request": {
+          "service": "codetracer",
+          "object_type": "trace",
+          "action": "update",
+          "resources": [
+            "org_8f3/tr_dev"
+          ]
+        },
+        "service_records": {
+          "attributes": {
+            "tr_dev": {
+              "environment": "development",
+              "region": "eu"
+            },
+            "tr_prod": {
+              "environment": "production",
+              "region": "eu"
+            },
+            "tr_stg": {
+              "environment": "staging",
+              "region": "us"
+            },
+            "tr_none": {
+              "region": "eu"
+            }
+          },
+          "attributes_after": {
+            "tr_dev": {
+              "environment": "development",
+              "region": "eu"
+            }
+          }
+        }
+      },
+      "expected": {
+        "decision": "covered"
+      }
+    },
+    {
+      "id": "filter-008",
+      "section": "2.6",
+      "rationale": "§2.6: an update may not move a resource out of the filter's reach",
+      "mutation": "Check the filter against the attributes before an update only.",
+      "input": {
+        "registry": [
+          "codetracer"
+        ],
+        "entries": [
+          "codetracer.trace:update:org_8f3[environment=development]"
+        ],
+        "selected_organization": "org_8f3",
+        "request": {
+          "service": "codetracer",
+          "object_type": "trace",
+          "action": "update",
+          "resources": [
+            "org_8f3/tr_dev"
+          ]
+        },
+        "service_records": {
+          "attributes": {
+            "tr_dev": {
+              "environment": "development",
+              "region": "eu"
+            },
+            "tr_prod": {
+              "environment": "production",
+              "region": "eu"
+            },
+            "tr_stg": {
+              "environment": "staging",
+              "region": "us"
+            },
+            "tr_none": {
+              "region": "eu"
+            }
+          },
+          "attributes_after": {
+            "tr_dev": {
+              "environment": "production",
+              "region": "eu"
+            }
+          }
+        }
+      },
+      "expected": {
+        "decision": "insufficient_scope",
+        "required_scope": "codetracer.trace:update:org_8f3/tr_dev",
+        "filter_mismatch": [
+          "environment"
+        ]
+      }
+    },
+    {
+      "id": "filter-009",
+      "section": "2.6",
+      "rationale": "§2.6: an update may not reclassify a resource from outside the filter into it",
+      "mutation": "Check the filter against the attributes after an update only.",
+      "input": {
+        "registry": [
+          "codetracer"
+        ],
+        "entries": [
+          "codetracer.trace:update:org_8f3[environment=development]"
+        ],
+        "selected_organization": "org_8f3",
+        "request": {
+          "service": "codetracer",
+          "object_type": "trace",
+          "action": "update",
+          "resources": [
+            "org_8f3/tr_prod"
+          ]
+        },
+        "service_records": {
+          "attributes": {
+            "tr_dev": {
+              "environment": "development",
+              "region": "eu"
+            },
+            "tr_prod": {
+              "environment": "production",
+              "region": "eu"
+            },
+            "tr_stg": {
+              "environment": "staging",
+              "region": "us"
+            },
+            "tr_none": {
+              "region": "eu"
+            }
+          },
+          "attributes_after": {
+            "tr_prod": {
+              "environment": "development",
+              "region": "eu"
+            }
+          }
+        }
+      },
+      "expected": {
+        "decision": "insufficient_scope",
+        "required_scope": "codetracer.trace:update:org_8f3/tr_prod",
+        "filter_mismatch": [
+          "environment"
+        ]
+      }
+    },
+    {
+      "id": "filter-010",
+      "section": "2.6",
+      "rationale": "§2.6: changing an attribute the filter does not name is not guarded by it",
+      "mutation": "Refuse an update under a filtered entry that changes any attribute, named in the filter or not.",
+      "input": {
+        "registry": [
+          "codetracer"
+        ],
+        "entries": [
+          "codetracer.trace:update:org_8f3[environment=development]"
+        ],
+        "selected_organization": "org_8f3",
+        "request": {
+          "service": "codetracer",
+          "object_type": "trace",
+          "action": "update",
+          "resources": [
+            "org_8f3/tr_dev"
+          ]
+        },
+        "service_records": {
+          "attributes": {
+            "tr_dev": {
+              "environment": "development",
+              "region": "eu"
+            },
+            "tr_prod": {
+              "environment": "production",
+              "region": "eu"
+            },
+            "tr_stg": {
+              "environment": "staging",
+              "region": "us"
+            },
+            "tr_none": {
+              "region": "eu"
+            }
+          },
+          "attributes_after": {
+            "tr_dev": {
+              "environment": "development",
+              "region": "us"
+            }
+          }
+        }
+      },
+      "expected": {
+        "decision": "covered"
+      }
+    },
+    {
+      "id": "filter-011",
+      "section": "2.6",
+      "rationale": "§2.6: an entry without a filter covers every value",
+      "mutation": "Treat an entry without a filter as admitting no value.",
+      "input": {
+        "registry": [
+          "codetracer"
+        ],
+        "entries": [
+          "codetracer.trace:read:org_8f3"
+        ],
+        "selected_organization": "org_8f3",
+        "request": {
+          "service": "codetracer",
+          "object_type": "trace",
+          "action": "read",
+          "resources": [
+            "org_8f3/tr_prod"
+          ]
+        },
+        "service_records": {
+          "attributes": {
+            "tr_dev": {
+              "environment": "development",
+              "region": "eu"
+            },
+            "tr_prod": {
+              "environment": "production",
+              "region": "eu"
+            },
+            "tr_stg": {
+              "environment": "staging",
+              "region": "us"
+            },
+            "tr_none": {
+              "region": "eu"
+            }
+          }
+        }
+      },
+      "expected": {
+        "decision": "covered"
+      }
+    },
+    {
+      "id": "filter-012",
+      "section": "2.6",
+      "rationale": "§2.6: an attribute the service does not declare refuses the credential",
+      "mutation": "Ignore a filter attribute the service does not declare.",
+      "input": {
+        "registry": [
+          "codetracer"
+        ],
+        "entries": [
+          "codetracer.trace:read:org_8f3[owner=alice]"
+        ],
+        "selected_organization": "org_8f3",
+        "request": {
+          "service": "codetracer",
+          "object_type": "trace",
+          "action": "read",
+          "resources": [
+            "org_8f3/tr_dev"
+          ]
+        },
+        "service_records": {
+          "attributes": {
+            "tr_dev": {
+              "environment": "development",
+              "region": "eu"
+            },
+            "tr_prod": {
+              "environment": "production",
+              "region": "eu"
+            },
+            "tr_stg": {
+              "environment": "staging",
+              "region": "us"
+            },
+            "tr_none": {
+              "region": "eu"
+            }
+          }
+        }
+      },
+      "expected": {
+        "decision": "refused",
+        "reason": "undeclared_filter_attribute"
+      }
+    },
+    {
+      "id": "filter-013",
+      "section": "2.6",
+      "rationale": "§2.6: a value the service does not declare for the attribute refuses the credential",
+      "mutation": "Ignore a filter value the service does not declare.",
+      "input": {
+        "registry": [
+          "codetracer"
+        ],
+        "entries": [
+          "codetracer.trace:read:org_8f3[environment=qa]"
+        ],
+        "selected_organization": "org_8f3",
+        "request": {
+          "service": "codetracer",
+          "object_type": "trace",
+          "action": "read",
+          "resources": [
+            "org_8f3/tr_dev"
+          ]
+        },
+        "service_records": {
+          "attributes": {
+            "tr_dev": {
+              "environment": "development",
+              "region": "eu"
+            },
+            "tr_prod": {
+              "environment": "production",
+              "region": "eu"
+            },
+            "tr_stg": {
+              "environment": "staging",
+              "region": "us"
+            },
+            "tr_none": {
+              "region": "eu"
+            }
+          }
+        }
+      },
+      "expected": {
+        "decision": "refused",
+        "reason": "undeclared_filter_value"
+      }
+    },
+    {
+      "id": "filter-014",
+      "section": "2.6",
+      "rationale": "§2.6: a listing under a filtered entry is covered and returns only the matching resources",
+      "mutation": "Evaluate the filter on the listed collection's owner, which has no attributes, and refuse the listing.",
+      "input": {
+        "registry": [
+          "codetracer"
+        ],
+        "entries": [
+          "codetracer.trace:read:org_8f3[environment=development]"
+        ],
+        "selected_organization": "org_8f3",
+        "request": {
+          "service": "codetracer",
+          "object_type": "trace",
+          "action": "read",
+          "resources": [
+            "org_8f3"
+          ],
+          "collection": [
+            "org_8f3/tr_dev",
+            "org_8f3/tr_none",
+            "org_8f3/tr_prod",
+            "org_8f3/tr_stg"
+          ]
+        },
+        "service_records": {
+          "attributes": {
+            "tr_dev": {
+              "environment": "development",
+              "region": "eu"
+            },
+            "tr_prod": {
+              "environment": "production",
+              "region": "eu"
+            },
+            "tr_stg": {
+              "environment": "staging",
+              "region": "us"
+            },
+            "tr_none": {
+              "region": "eu"
+            }
+          }
+        }
+      },
+      "expected": {
+        "decision": "covered",
+        "visible": [
+          "org_8f3/tr_dev"
+        ]
+      }
+    },
+    {
+      "id": "filter-015",
+      "section": "2.6",
+      "rationale": "§2.6: a listing under an unfiltered entry returns every resource",
+      "mutation": "Return an empty listing when the covering entry has no filter.",
+      "input": {
+        "registry": [
+          "codetracer"
+        ],
+        "entries": [
+          "codetracer.trace:read:org_8f3"
+        ],
+        "selected_organization": "org_8f3",
+        "request": {
+          "service": "codetracer",
+          "object_type": "trace",
+          "action": "read",
+          "resources": [
+            "org_8f3"
+          ],
+          "collection": [
+            "org_8f3/tr_dev",
+            "org_8f3/tr_prod"
+          ]
+        },
+        "service_records": {
+          "attributes": {
+            "tr_dev": {
+              "environment": "development",
+              "region": "eu"
+            },
+            "tr_prod": {
+              "environment": "production",
+              "region": "eu"
+            },
+            "tr_stg": {
+              "environment": "staging",
+              "region": "us"
+            },
+            "tr_none": {
+              "region": "eu"
+            }
+          }
+        }
+      },
+      "expected": {
+        "decision": "covered",
+        "visible": [
+          "org_8f3/tr_dev",
+          "org_8f3/tr_prod"
+        ]
+      }
+    }
+  ]
+}

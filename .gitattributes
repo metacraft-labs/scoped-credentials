@@ -1,0 +1,4 @@
+# Vectors, schemas, keys and signed tokens are byte-exact: a CRLF introduced by
+# a checkout would change what a port's runner reads. Keep every text file LF
+# on every platform.
+* text=auto eol=lf

@@ -1,0 +1,106 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Canonical scope entry",
+  "description": "The RFC 9396 authorization details object a scope entry denotes (docs/semantics.md §2.2). Every member not listed is refused, because an unknown member may be a restriction. Sorting of 'actions' is part of canonicalization and is not expressed here.",
+  "type": "object",
+  "required": ["type", "actions"],
+  "additionalProperties": false,
+  "properties": {
+    "type": {
+      "description": "https://metacraft-labs.com/authz/<service>; an identifier, never dereferenced.",
+      "type": "string",
+      "pattern": "^https://metacraft-labs\\.com/authz/[a-z][a-z0-9_]*$"
+    },
+    "actions": {
+      "description": "Actions after alias expansion: 'write' is an input alias and is never stored (§2.3).",
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": { "$ref": "#/$defs/action" }
+    },
+    "object_type": {
+      "description": "The dotted object type; absent for an entry with none.",
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]*(\\.[a-z][a-z0-9_]*)*$"
+    },
+    "resources": {
+      "description": "Resource patterns (§2.5); absent for every resource of the selected tenant. An empty array is malformed (§2.2).",
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": { "$ref": "#/$defs/resource_pattern" }
+    },
+    "filter": { "$ref": "#/$defs/filter" },
+    "limits": { "$ref": "#/$defs/limits" },
+    "request_digest": { "$ref": "#/$defs/request_digest" },
+    "locations": {
+      "description": "API base URIs (RFC 9396 §2.2), set from the registry entry.",
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": { "type": "string", "pattern": "^https://[^\\s]+$" }
+    }
+  },
+  "$defs": {
+    "action": {
+      "description": "The eight stored actions (§2.3).",
+      "enum": [
+        "admin",
+        "create",
+        "delete",
+        "pay",
+        "publish",
+        "read",
+        "send",
+        "update"
+      ]
+    },
+    "name": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]*$"
+    },
+    "resource_pattern": {
+      "description": "A tenant, never '*' (§2.4 rule 3), then '/'-separated segments, each an identifier or '*'.",
+      "type": "string",
+      "pattern": "^[A-Za-z0-9._-]+(/([A-Za-z0-9._-]+|\\*))*$"
+    },
+    "filter": {
+      "description": "Attribute name to admitted values (§2.6). An empty filter is malformed (§2.2).",
+      "type": "object",
+      "minProperties": 1,
+      "propertyNames": { "pattern": "^[a-z][a-z0-9_]*$" },
+      "additionalProperties": {
+        "type": "array",
+        "minItems": 1,
+        "uniqueItems": true,
+        "items": { "type": "string", "pattern": "^[A-Za-z0-9._-]+$" }
+      }
+    },
+    "amount": {
+      "type": "object",
+      "required": ["value", "unit", "currency"],
+      "additionalProperties": false,
+      "properties": {
+        "value": { "type": "integer", "minimum": 0 },
+        "unit": { "type": "string", "pattern": "^[a-z][a-z0-9_]*$" },
+        "currency": { "type": "string", "pattern": "^[a-z][a-z][a-z]$" }
+      }
+    },
+    "limits": {
+      "description": "Limits (§2.7).",
+      "type": "object",
+      "minProperties": 1,
+      "additionalProperties": false,
+      "properties": {
+        "max_amount": { "$ref": "#/$defs/amount" },
+        "max_requests": { "type": "integer", "minimum": 1 },
+        "expires": { "type": "integer", "minimum": 0 }
+      }
+    },
+    "request_digest": {
+      "description": "Binds a single-use entry to one approved request (its method, its path and a digest of its RFC 8785 canonical body). Its members are not fixed by this corpus (docs/semantics.md §7), so only its presence as a non-empty object is checked.",
+      "type": "object",
+      "minProperties": 1
+    }
+  }
+}

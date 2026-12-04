@@ -1,0 +1,739 @@
+{
+  "suite": "limits",
+  "vectors": [
+    {
+      "id": "limits-001",
+      "section": "2.7",
+      "rationale": "§2.7: max_requests 1 covers the first call and not the second",
+      "mutation": "Never count calls against max_requests.",
+      "input": {
+        "registry": [
+          "git"
+        ],
+        "credentials": [
+          {
+            "jti": "jti-a",
+            "entries": [
+              {
+                "type": "https://metacraft-labs.com/authz/git",
+                "actions": [
+                  "read"
+                ],
+                "object_type": "repo",
+                "resources": [
+                  "org_8f3/col_1"
+                ],
+                "limits": {
+                  "max_requests": 1
+                }
+              }
+            ]
+          }
+        ],
+        "selected_organization": "org_8f3",
+        "consumption_store": true,
+        "requests": [
+          {
+            "credential": 0,
+            "request": {
+              "service": "git",
+              "object_type": "repo",
+              "action": "read",
+              "resources": [
+                "org_8f3/col_1"
+              ]
+            },
+            "now": 1900000000
+          },
+          {
+            "credential": 0,
+            "request": {
+              "service": "git",
+              "object_type": "repo",
+              "action": "read",
+              "resources": [
+                "org_8f3/col_1"
+              ]
+            },
+            "now": 1900000001
+          }
+        ]
+      },
+      "expected": {
+        "decisions": [
+          {
+            "decision": "covered"
+          },
+          {
+            "decision": "insufficient_scope",
+            "required_scope": "git.repo:read:org_8f3/col_1"
+          }
+        ]
+      }
+    },
+    {
+      "id": "limits-002",
+      "section": "2.7",
+      "rationale": "§2.7: max_requests is counted per credential identifier",
+      "mutation": "Count max_requests per entry across all credentials instead of per jti.",
+      "input": {
+        "registry": [
+          "git"
+        ],
+        "credentials": [
+          {
+            "jti": "jti-a",
+            "entries": [
+              {
+                "type": "https://metacraft-labs.com/authz/git",
+                "actions": [
+                  "read"
+                ],
+                "object_type": "repo",
+                "resources": [
+                  "org_8f3/col_1"
+                ],
+                "limits": {
+                  "max_requests": 1
+                }
+              }
+            ]
+          },
+          {
+            "jti": "jti-b",
+            "entries": [
+              {
+                "type": "https://metacraft-labs.com/authz/git",
+                "actions": [
+                  "read"
+                ],
+                "object_type": "repo",
+                "resources": [
+                  "org_8f3/col_1"
+                ],
+                "limits": {
+                  "max_requests": 1
+                }
+              }
+            ]
+          }
+        ],
+        "selected_organization": "org_8f3",
+        "consumption_store": true,
+        "requests": [
+          {
+            "credential": 0,
+            "request": {
+              "service": "git",
+              "object_type": "repo",
+              "action": "read",
+              "resources": [
+                "org_8f3/col_1"
+              ]
+            },
+            "now": 1900000000
+          },
+          {
+            "credential": 1,
+            "request": {
+              "service": "git",
+              "object_type": "repo",
+              "action": "read",
+              "resources": [
+                "org_8f3/col_1"
+              ]
+            },
+            "now": 1900000001
+          },
+          {
+            "credential": 0,
+            "request": {
+              "service": "git",
+              "object_type": "repo",
+              "action": "read",
+              "resources": [
+                "org_8f3/col_1"
+              ]
+            },
+            "now": 1900000002
+          }
+        ]
+      },
+      "expected": {
+        "decisions": [
+          {
+            "decision": "covered"
+          },
+          {
+            "decision": "covered"
+          },
+          {
+            "decision": "insufficient_scope",
+            "required_scope": "git.repo:read:org_8f3/col_1"
+          }
+        ]
+      }
+    },
+    {
+      "id": "limits-003",
+      "section": "2.7",
+      "rationale": "§2.7: max_requests 3 covers exactly three calls",
+      "mutation": "Refuse once the count reaches max_requests minus one.",
+      "input": {
+        "registry": [
+          "git"
+        ],
+        "credentials": [
+          {
+            "jti": "jti-a",
+            "entries": [
+              {
+                "type": "https://metacraft-labs.com/authz/git",
+                "actions": [
+                  "read"
+                ],
+                "object_type": "repo",
+                "resources": [
+                  "org_8f3/col_1"
+                ],
+                "limits": {
+                  "max_requests": 3
+                }
+              }
+            ]
+          }
+        ],
+        "selected_organization": "org_8f3",
+        "consumption_store": true,
+        "requests": [
+          {
+            "credential": 0,
+            "request": {
+              "service": "git",
+              "object_type": "repo",
+              "action": "read",
+              "resources": [
+                "org_8f3/col_1"
+              ]
+            },
+            "now": 1900000000
+          },
+          {
+            "credential": 0,
+            "request": {
+              "service": "git",
+              "object_type": "repo",
+              "action": "read",
+              "resources": [
+                "org_8f3/col_1"
+              ]
+            },
+            "now": 1900000001
+          },
+          {
+            "credential": 0,
+            "request": {
+              "service": "git",
+              "object_type": "repo",
+              "action": "read",
+              "resources": [
+                "org_8f3/col_1"
+              ]
+            },
+            "now": 1900000002
+          },
+          {
+            "credential": 0,
+            "request": {
+              "service": "git",
+              "object_type": "repo",
+              "action": "read",
+              "resources": [
+                "org_8f3/col_1"
+              ]
+            },
+            "now": 1900000003
+          }
+        ]
+      },
+      "expected": {
+        "decisions": [
+          {
+            "decision": "covered"
+          },
+          {
+            "decision": "covered"
+          },
+          {
+            "decision": "covered"
+          },
+          {
+            "decision": "insufficient_scope",
+            "required_scope": "git.repo:read:org_8f3/col_1"
+          }
+        ]
+      }
+    },
+    {
+      "id": "limits-004",
+      "section": "2.7",
+      "rationale": "§2.7: a verifier with no consumption store refuses an entry with max_requests",
+      "mutation": "Cover an entry with max_requests without counting when no store is configured.",
+      "input": {
+        "registry": [
+          "git"
+        ],
+        "credentials": [
+          {
+            "jti": "jti-a",
+            "entries": [
+              {
+                "type": "https://metacraft-labs.com/authz/git",
+                "actions": [
+                  "read"
+                ],
+                "object_type": "repo",
+                "resources": [
+                  "org_8f3/col_1"
+                ],
+                "limits": {
+                  "max_requests": 5
+                }
+              }
+            ]
+          }
+        ],
+        "selected_organization": "org_8f3",
+        "consumption_store": false,
+        "requests": [
+          {
+            "credential": 0,
+            "request": {
+              "service": "git",
+              "object_type": "repo",
+              "action": "read",
+              "resources": [
+                "org_8f3/col_1"
+              ]
+            },
+            "now": 1900000000
+          }
+        ]
+      },
+      "expected": {
+        "decisions": [
+          {
+            "decision": "refused",
+            "reason": "no_consumption_store"
+          }
+        ]
+      }
+    },
+    {
+      "id": "limits-005",
+      "section": "2.7",
+      "rationale": "§2.7: an entry without max_requests needs no consumption store",
+      "mutation": "Refuse every request when no consumption store is configured.",
+      "input": {
+        "registry": [
+          "git"
+        ],
+        "credentials": [
+          {
+            "jti": "jti-a",
+            "entries": [
+              "git.repo:read:org_8f3/col_1"
+            ]
+          }
+        ],
+        "selected_organization": "org_8f3",
+        "consumption_store": false,
+        "requests": [
+          {
+            "credential": 0,
+            "request": {
+              "service": "git",
+              "object_type": "repo",
+              "action": "read",
+              "resources": [
+                "org_8f3/col_1"
+              ]
+            },
+            "now": 1900000000
+          },
+          {
+            "credential": 0,
+            "request": {
+              "service": "git",
+              "object_type": "repo",
+              "action": "read",
+              "resources": [
+                "org_8f3/col_1"
+              ]
+            },
+            "now": 1900000001
+          }
+        ]
+      },
+      "expected": {
+        "decisions": [
+          {
+            "decision": "covered"
+          },
+          {
+            "decision": "covered"
+          }
+        ]
+      }
+    },
+    {
+      "id": "limits-006",
+      "section": "2.7",
+      "rationale": "§2.7: a request amount at or below max_amount is covered, above it is not",
+      "mutation": "Refuse an amount equal to max_amount.",
+      "input": {
+        "registry": [
+          "billing"
+        ],
+        "credentials": [
+          {
+            "jti": "jti-p",
+            "entries": [
+              {
+                "type": "https://metacraft-labs.com/authz/billing",
+                "actions": [
+                  "pay"
+                ],
+                "object_type": "subscription",
+                "resources": [
+                  "cus_41c"
+                ],
+                "limits": {
+                  "max_amount": {
+                    "value": 5000,
+                    "unit": "minor",
+                    "currency": "usd"
+                  }
+                }
+              }
+            ]
+          }
+        ],
+        "selected_organization": "org_8f3",
+        "consumption_store": true,
+        "requests": [
+          {
+            "credential": 0,
+            "request": {
+              "service": "billing",
+              "object_type": "subscription",
+              "action": "pay",
+              "resources": [
+                "cus_41c"
+              ]
+            },
+            "now": 1900000000,
+            "amount": {
+              "value": 5000,
+              "unit": "minor",
+              "currency": "usd"
+            }
+          },
+          {
+            "credential": 0,
+            "request": {
+              "service": "billing",
+              "object_type": "subscription",
+              "action": "pay",
+              "resources": [
+                "cus_41c"
+              ]
+            },
+            "now": 1900000001,
+            "amount": {
+              "value": 5001,
+              "unit": "minor",
+              "currency": "usd"
+            }
+          }
+        ]
+      },
+      "expected": {
+        "decisions": [
+          {
+            "decision": "covered"
+          },
+          {
+            "decision": "insufficient_scope",
+            "required_scope": "billing.subscription:pay:cus_41c",
+            "approval": "per_call"
+          }
+        ]
+      }
+    },
+    {
+      "id": "limits-007",
+      "section": "2.7",
+      "rationale": "§2.7: an amount in another currency is not covered by max_amount",
+      "mutation": "Compare max_amount values without checking the currency.",
+      "input": {
+        "registry": [
+          "billing"
+        ],
+        "credentials": [
+          {
+            "jti": "jti-p",
+            "entries": [
+              {
+                "type": "https://metacraft-labs.com/authz/billing",
+                "actions": [
+                  "pay"
+                ],
+                "object_type": "subscription",
+                "resources": [
+                  "cus_41c"
+                ],
+                "limits": {
+                  "max_amount": {
+                    "value": 5000,
+                    "unit": "minor",
+                    "currency": "usd"
+                  }
+                }
+              }
+            ]
+          }
+        ],
+        "selected_organization": "org_8f3",
+        "consumption_store": true,
+        "requests": [
+          {
+            "credential": 0,
+            "request": {
+              "service": "billing",
+              "object_type": "subscription",
+              "action": "pay",
+              "resources": [
+                "cus_41c"
+              ]
+            },
+            "now": 1900000000,
+            "amount": {
+              "value": 100,
+              "unit": "minor",
+              "currency": "eur"
+            }
+          }
+        ]
+      },
+      "expected": {
+        "decisions": [
+          {
+            "decision": "insufficient_scope",
+            "required_scope": "billing.subscription:pay:cus_41c",
+            "approval": "per_call"
+          }
+        ]
+      }
+    },
+    {
+      "id": "limits-008",
+      "section": "2.7",
+      "rationale": "§2.7: an entry covers nothing at and after its expires",
+      "mutation": "Treat expires as inclusive, covering a request at exactly expires.",
+      "input": {
+        "registry": [
+          "billing"
+        ],
+        "credentials": [
+          {
+            "jti": "jti-e",
+            "entries": [
+              {
+                "type": "https://metacraft-labs.com/authz/billing",
+                "actions": [
+                  "read"
+                ],
+                "object_type": "subscription",
+                "resources": [
+                  "cus_41c"
+                ],
+                "limits": {
+                  "expires": 1900000100
+                }
+              }
+            ]
+          }
+        ],
+        "selected_organization": "org_8f3",
+        "consumption_store": true,
+        "requests": [
+          {
+            "credential": 0,
+            "request": {
+              "service": "billing",
+              "object_type": "subscription",
+              "action": "read",
+              "resources": [
+                "cus_41c"
+              ]
+            },
+            "now": 1900000099
+          },
+          {
+            "credential": 0,
+            "request": {
+              "service": "billing",
+              "object_type": "subscription",
+              "action": "read",
+              "resources": [
+                "cus_41c"
+              ]
+            },
+            "now": 1900000100
+          }
+        ]
+      },
+      "expected": {
+        "decisions": [
+          {
+            "decision": "covered"
+          },
+          {
+            "decision": "insufficient_scope",
+            "required_scope": "billing.subscription:read:cus_41c"
+          }
+        ]
+      }
+    },
+    {
+      "id": "limits-009",
+      "section": "2.7",
+      "rationale": "§2.7: a limit the service does not declare refuses the credential, because an ignored limit widens",
+      "mutation": "Ignore a limit the service does not declare.",
+      "input": {
+        "registry": [
+          "git"
+        ],
+        "credentials": [
+          {
+            "jti": "jti-x",
+            "entries": [
+              {
+                "type": "https://metacraft-labs.com/authz/git",
+                "actions": [
+                  "read"
+                ],
+                "object_type": "repo",
+                "resources": [
+                  "org_8f3/col_1"
+                ],
+                "limits": {
+                  "max_amount": {
+                    "value": 1,
+                    "unit": "minor",
+                    "currency": "usd"
+                  }
+                }
+              }
+            ]
+          }
+        ],
+        "selected_organization": "org_8f3",
+        "consumption_store": true,
+        "requests": [
+          {
+            "credential": 0,
+            "request": {
+              "service": "git",
+              "object_type": "repo",
+              "action": "read",
+              "resources": [
+                "org_8f3/col_1"
+              ]
+            },
+            "now": 1900000000
+          }
+        ]
+      },
+      "expected": {
+        "decisions": [
+          {
+            "decision": "refused",
+            "reason": "unenforced_limit"
+          }
+        ]
+      }
+    },
+    {
+      "id": "limits-010",
+      "section": "2.7",
+      "rationale": "§2.7: a refused request under max_requests consumes nothing",
+      "mutation": "Count a call against max_requests even when the entry does not cover it.",
+      "input": {
+        "registry": [
+          "git"
+        ],
+        "credentials": [
+          {
+            "jti": "jti-a",
+            "entries": [
+              {
+                "type": "https://metacraft-labs.com/authz/git",
+                "actions": [
+                  "read"
+                ],
+                "object_type": "repo",
+                "resources": [
+                  "org_8f3/col_1"
+                ],
+                "limits": {
+                  "max_requests": 1
+                }
+              }
+            ]
+          }
+        ],
+        "selected_organization": "org_8f3",
+        "consumption_store": true,
+        "requests": [
+          {
+            "credential": 0,
+            "request": {
+              "service": "git",
+              "object_type": "repo",
+              "action": "update",
+              "resources": [
+                "org_8f3/col_1"
+              ]
+            },
+            "now": 1900000000
+          },
+          {
+            "credential": 0,
+            "request": {
+              "service": "git",
+              "object_type": "repo",
+              "action": "read",
+              "resources": [
+                "org_8f3/col_1"
+              ]
+            },
+            "now": 1900000001
+          }
+        ]
+      },
+      "expected": {
+        "decisions": [
+          {
+            "decision": "insufficient_scope",
+            "required_scope": "git.repo:update:org_8f3/col_1"
+          },
+          {
+            "decision": "covered"
+          }
+        ]
+      }
+    }
+  ]
+}

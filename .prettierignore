@@ -1,0 +1,7 @@
+# The suite files and key sets are data. The jwt suite and the key sets are
+# written by scripts/generate_jwt_vectors.py, and `just check-jwt-vectors`
+# compares them byte for byte with what it writes, so their layout is the
+# generator's (two-space JSON), not prettier's. The other suite files use the
+# same layout so that every vector file reads alike.
+vectors/
+keys/

@@ -1,0 +1,12 @@
+{
+  "keys": [
+    {
+      "kty": "RSA",
+      "kid": "scoped-credentials-corpus-test-1",
+      "use": "sig",
+      "alg": "RS256",
+      "n": "wGIJCS4D2FQHGrOYMBVIaRn0in_Jr7vDnezTEpRB7BbK3J8xQ68latxEUYkxuscp5anAHjav2PiQaHPQT0lOJXYYgQNyCdzZBtQ6zNw8m5hcOyxJ4SuYtTBmoilua3utqgUGlZiBp7FIwq_lgwU5OeD1rSiwll3wWCmkBkBB5JmfvfYgglGKTuOQ_c_TyqbgEzi5henApUFDLKZzL6kYRtThP1AYxdvIcJP5kyJVSf9UlLSSpJyRDVAOmV2i4KHKFgypFVvQaCQ1AG1CeEhmwdHnbEGEY33l41w66Ft9HzGBwX0-vh5yQwcoDEAcP90g1mpAvqMvsBTFx7l7qNiHjQ",
+      "e": "AQAB"
+    }
+  ]
+}

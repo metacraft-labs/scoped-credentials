@@ -1,0 +1,1058 @@
+{
+  "suite": "implication",
+  "vectors": [
+    {
+      "id": "implication-001",
+      "section": "2.3",
+      "rationale": "§2.3: every action implies itself",
+      "mutation": "Leave read out of its own closure.",
+      "input": {
+        "held": "read",
+        "required": "read"
+      },
+      "expected": {
+        "implies": true
+      }
+    },
+    {
+      "id": "implication-002",
+      "section": "2.3",
+      "rationale": "§2.3: create is not in the closure of read",
+      "mutation": "Let read imply create.",
+      "input": {
+        "held": "read",
+        "required": "create"
+      },
+      "expected": {
+        "implies": false
+      }
+    },
+    {
+      "id": "implication-003",
+      "section": "2.3",
+      "rationale": "§2.3: update is not in the closure of read",
+      "mutation": "Let read imply update.",
+      "input": {
+        "held": "read",
+        "required": "update"
+      },
+      "expected": {
+        "implies": false
+      }
+    },
+    {
+      "id": "implication-004",
+      "section": "2.3",
+      "rationale": "§2.3: delete is not in the closure of read",
+      "mutation": "Let read imply delete.",
+      "input": {
+        "held": "read",
+        "required": "delete"
+      },
+      "expected": {
+        "implies": false
+      }
+    },
+    {
+      "id": "implication-005",
+      "section": "2.3",
+      "rationale": "§2.3: send is implied by no other action, admin included",
+      "mutation": "Let read imply send.",
+      "input": {
+        "held": "read",
+        "required": "send"
+      },
+      "expected": {
+        "implies": false
+      }
+    },
+    {
+      "id": "implication-006",
+      "section": "2.3",
+      "rationale": "§2.3: publish is implied by no other action, admin included",
+      "mutation": "Let read imply publish.",
+      "input": {
+        "held": "read",
+        "required": "publish"
+      },
+      "expected": {
+        "implies": false
+      }
+    },
+    {
+      "id": "implication-007",
+      "section": "2.3",
+      "rationale": "§2.3: pay is implied by no other action, admin included",
+      "mutation": "Let read imply pay.",
+      "input": {
+        "held": "read",
+        "required": "pay"
+      },
+      "expected": {
+        "implies": false
+      }
+    },
+    {
+      "id": "implication-008",
+      "section": "2.3",
+      "rationale": "§2.3: admin is implied by no action but itself, so read does not imply it",
+      "mutation": "Let read imply admin.",
+      "input": {
+        "held": "read",
+        "required": "admin"
+      },
+      "expected": {
+        "implies": false
+      }
+    },
+    {
+      "id": "implication-009",
+      "section": "2.3",
+      "rationale": "§2.3: the closure of read holds none of create, update, delete",
+      "mutation": "Treat a required write as met by any action, read included.",
+      "input": {
+        "held": "read",
+        "required": "write"
+      },
+      "expected": {
+        "implies": false
+      }
+    },
+    {
+      "id": "implication-010",
+      "section": "2.3",
+      "rationale": "§2.3: create implies read",
+      "mutation": "Drop read from the closure of create.",
+      "input": {
+        "held": "create",
+        "required": "read"
+      },
+      "expected": {
+        "implies": true
+      }
+    },
+    {
+      "id": "implication-011",
+      "section": "2.3",
+      "rationale": "§2.3: every action implies itself",
+      "mutation": "Leave create out of its own closure.",
+      "input": {
+        "held": "create",
+        "required": "create"
+      },
+      "expected": {
+        "implies": true
+      }
+    },
+    {
+      "id": "implication-012",
+      "section": "2.3",
+      "rationale": "§2.3: update is not in the closure of create",
+      "mutation": "Let create imply update.",
+      "input": {
+        "held": "create",
+        "required": "update"
+      },
+      "expected": {
+        "implies": false
+      }
+    },
+    {
+      "id": "implication-013",
+      "section": "2.3",
+      "rationale": "§2.3: delete is not in the closure of create",
+      "mutation": "Let create imply delete.",
+      "input": {
+        "held": "create",
+        "required": "delete"
+      },
+      "expected": {
+        "implies": false
+      }
+    },
+    {
+      "id": "implication-014",
+      "section": "2.3",
+      "rationale": "§2.3: send is implied by no other action, admin included",
+      "mutation": "Let create imply send.",
+      "input": {
+        "held": "create",
+        "required": "send"
+      },
+      "expected": {
+        "implies": false
+      }
+    },
+    {
+      "id": "implication-015",
+      "section": "2.3",
+      "rationale": "§2.3: publish is implied by no other action, admin included",
+      "mutation": "Let create imply publish.",
+      "input": {
+        "held": "create",
+        "required": "publish"
+      },
+      "expected": {
+        "implies": false
+      }
+    },
+    {
+      "id": "implication-016",
+      "section": "2.3",
+      "rationale": "§2.3: pay is implied by no other action, admin included",
+      "mutation": "Let create imply pay.",
+      "input": {
+        "held": "create",
+        "required": "pay"
+      },
+      "expected": {
+        "implies": false
+      }
+    },
+    {
+      "id": "implication-017",
+      "section": "2.3",
+      "rationale": "§2.3: admin is implied by no action but itself, so create does not imply it",
+      "mutation": "Let create imply admin.",
+      "input": {
+        "held": "create",
+        "required": "admin"
+      },
+      "expected": {
+        "implies": false
+      }
+    },
+    {
+      "id": "implication-018",
+      "section": "2.3",
+      "rationale": "§2.3: a required write is met by any of create, update, delete in the closure of create",
+      "mutation": "Require all three of create, update and delete for a required write, so create does not meet it.",
+      "input": {
+        "held": "create",
+        "required": "write"
+      },
+      "expected": {
+        "implies": true
+      }
+    },
+    {
+      "id": "implication-019",
+      "section": "2.3",
+      "rationale": "§2.3: update implies read",
+      "mutation": "Drop read from the closure of update.",
+      "input": {
+        "held": "update",
+        "required": "read"
+      },
+      "expected": {
+        "implies": true
+      }
+    },
+    {
+      "id": "implication-020",
+      "section": "2.3",
+      "rationale": "§2.3: create is not in the closure of update",
+      "mutation": "Let update imply create.",
+      "input": {
+        "held": "update",
+        "required": "create"
+      },
+      "expected": {
+        "implies": false
+      }
+    },
+    {
+      "id": "implication-021",
+      "section": "2.3",
+      "rationale": "§2.3: every action implies itself",
+      "mutation": "Leave update out of its own closure.",
+      "input": {
+        "held": "update",
+        "required": "update"
+      },
+      "expected": {
+        "implies": true
+      }
+    },
+    {
+      "id": "implication-022",
+      "section": "2.3",
+      "rationale": "§2.3: delete is not in the closure of update",
+      "mutation": "Let update imply delete.",
+      "input": {
+        "held": "update",
+        "required": "delete"
+      },
+      "expected": {
+        "implies": false
+      }
+    },
+    {
+      "id": "implication-023",
+      "section": "2.3",
+      "rationale": "§2.3: send is implied by no other action, admin included",
+      "mutation": "Let update imply send.",
+      "input": {
+        "held": "update",
+        "required": "send"
+      },
+      "expected": {
+        "implies": false
+      }
+    },
+    {
+      "id": "implication-024",
+      "section": "2.3",
+      "rationale": "§2.3: publish is implied by no other action, admin included",
+      "mutation": "Let update imply publish.",
+      "input": {
+        "held": "update",
+        "required": "publish"
+      },
+      "expected": {
+        "implies": false
+      }
+    },
+    {
+      "id": "implication-025",
+      "section": "2.3",
+      "rationale": "§2.3: pay is implied by no other action, admin included",
+      "mutation": "Let update imply pay.",
+      "input": {
+        "held": "update",
+        "required": "pay"
+      },
+      "expected": {
+        "implies": false
+      }
+    },
+    {
+      "id": "implication-026",
+      "section": "2.3",
+      "rationale": "§2.3: admin is implied by no action but itself, so update does not imply it",
+      "mutation": "Let update imply admin.",
+      "input": {
+        "held": "update",
+        "required": "admin"
+      },
+      "expected": {
+        "implies": false
+      }
+    },
+    {
+      "id": "implication-027",
+      "section": "2.3",
+      "rationale": "§2.3: a required write is met by any of create, update, delete in the closure of update",
+      "mutation": "Require all three of create, update and delete for a required write, so update does not meet it.",
+      "input": {
+        "held": "update",
+        "required": "write"
+      },
+      "expected": {
+        "implies": true
+      }
+    },
+    {
+      "id": "implication-028",
+      "section": "2.3",
+      "rationale": "§2.3: delete implies read",
+      "mutation": "Drop read from the closure of delete.",
+      "input": {
+        "held": "delete",
+        "required": "read"
+      },
+      "expected": {
+        "implies": true
+      }
+    },
+    {
+      "id": "implication-029",
+      "section": "2.3",
+      "rationale": "§2.3: create is not in the closure of delete",
+      "mutation": "Let delete imply create.",
+      "input": {
+        "held": "delete",
+        "required": "create"
+      },
+      "expected": {
+        "implies": false
+      }
+    },
+    {
+      "id": "implication-030",
+      "section": "2.3",
+      "rationale": "§2.3: update is not in the closure of delete",
+      "mutation": "Let delete imply update.",
+      "input": {
+        "held": "delete",
+        "required": "update"
+      },
+      "expected": {
+        "implies": false
+      }
+    },
+    {
+      "id": "implication-031",
+      "section": "2.3",
+      "rationale": "§2.3: every action implies itself",
+      "mutation": "Leave delete out of its own closure.",
+      "input": {
+        "held": "delete",
+        "required": "delete"
+      },
+      "expected": {
+        "implies": true
+      }
+    },
+    {
+      "id": "implication-032",
+      "section": "2.3",
+      "rationale": "§2.3: send is implied by no other action, admin included",
+      "mutation": "Let delete imply send.",
+      "input": {
+        "held": "delete",
+        "required": "send"
+      },
+      "expected": {
+        "implies": false
+      }
+    },
+    {
+      "id": "implication-033",
+      "section": "2.3",
+      "rationale": "§2.3: publish is implied by no other action, admin included",
+      "mutation": "Let delete imply publish.",
+      "input": {
+        "held": "delete",
+        "required": "publish"
+      },
+      "expected": {
+        "implies": false
+      }
+    },
+    {
+      "id": "implication-034",
+      "section": "2.3",
+      "rationale": "§2.3: pay is implied by no other action, admin included",
+      "mutation": "Let delete imply pay.",
+      "input": {
+        "held": "delete",
+        "required": "pay"
+      },
+      "expected": {
+        "implies": false
+      }
+    },
+    {
+      "id": "implication-035",
+      "section": "2.3",
+      "rationale": "§2.3: admin is implied by no action but itself, so delete does not imply it",
+      "mutation": "Let delete imply admin.",
+      "input": {
+        "held": "delete",
+        "required": "admin"
+      },
+      "expected": {
+        "implies": false
+      }
+    },
+    {
+      "id": "implication-036",
+      "section": "2.3",
+      "rationale": "§2.3: a required write is met by any of create, update, delete in the closure of delete",
+      "mutation": "Require all three of create, update and delete for a required write, so delete does not meet it.",
+      "input": {
+        "held": "delete",
+        "required": "write"
+      },
+      "expected": {
+        "implies": true
+      }
+    },
+    {
+      "id": "implication-037",
+      "section": "2.3",
+      "rationale": "§2.3: send implies read",
+      "mutation": "Drop read from the closure of send.",
+      "input": {
+        "held": "send",
+        "required": "read"
+      },
+      "expected": {
+        "implies": true
+      }
+    },
+    {
+      "id": "implication-038",
+      "section": "2.3",
+      "rationale": "§2.3: create is not in the closure of send",
+      "mutation": "Let send imply create.",
+      "input": {
+        "held": "send",
+        "required": "create"
+      },
+      "expected": {
+        "implies": false
+      }
+    },
+    {
+      "id": "implication-039",
+      "section": "2.3",
+      "rationale": "§2.3: update is not in the closure of send",
+      "mutation": "Let send imply update.",
+      "input": {
+        "held": "send",
+        "required": "update"
+      },
+      "expected": {
+        "implies": false
+      }
+    },
+    {
+      "id": "implication-040",
+      "section": "2.3",
+      "rationale": "§2.3: delete is not in the closure of send",
+      "mutation": "Let send imply delete.",
+      "input": {
+        "held": "send",
+        "required": "delete"
+      },
+      "expected": {
+        "implies": false
+      }
+    },
+    {
+      "id": "implication-041",
+      "section": "2.3",
+      "rationale": "§2.3: every action implies itself",
+      "mutation": "Leave send out of its own closure.",
+      "input": {
+        "held": "send",
+        "required": "send"
+      },
+      "expected": {
+        "implies": true
+      }
+    },
+    {
+      "id": "implication-042",
+      "section": "2.3",
+      "rationale": "§2.3: publish is implied by no other action, admin included",
+      "mutation": "Let send imply publish.",
+      "input": {
+        "held": "send",
+        "required": "publish"
+      },
+      "expected": {
+        "implies": false
+      }
+    },
+    {
+      "id": "implication-043",
+      "section": "2.3",
+      "rationale": "§2.3: pay is implied by no other action, admin included",
+      "mutation": "Let send imply pay.",
+      "input": {
+        "held": "send",
+        "required": "pay"
+      },
+      "expected": {
+        "implies": false
+      }
+    },
+    {
+      "id": "implication-044",
+      "section": "2.3",
+      "rationale": "§2.3: admin is implied by no action but itself, so send does not imply it",
+      "mutation": "Let send imply admin.",
+      "input": {
+        "held": "send",
+        "required": "admin"
+      },
+      "expected": {
+        "implies": false
+      }
+    },
+    {
+      "id": "implication-045",
+      "section": "2.3",
+      "rationale": "§2.3: the closure of send holds none of create, update, delete",
+      "mutation": "Treat a required write as met by any action, send included.",
+      "input": {
+        "held": "send",
+        "required": "write"
+      },
+      "expected": {
+        "implies": false
+      }
+    },
+    {
+      "id": "implication-046",
+      "section": "2.3",
+      "rationale": "§2.3: publish implies read",
+      "mutation": "Drop read from the closure of publish.",
+      "input": {
+        "held": "publish",
+        "required": "read"
+      },
+      "expected": {
+        "implies": true
+      }
+    },
+    {
+      "id": "implication-047",
+      "section": "2.3",
+      "rationale": "§2.3: create is not in the closure of publish",
+      "mutation": "Let publish imply create.",
+      "input": {
+        "held": "publish",
+        "required": "create"
+      },
+      "expected": {
+        "implies": false
+      }
+    },
+    {
+      "id": "implication-048",
+      "section": "2.3",
+      "rationale": "§2.3: update is not in the closure of publish",
+      "mutation": "Let publish imply update.",
+      "input": {
+        "held": "publish",
+        "required": "update"
+      },
+      "expected": {
+        "implies": false
+      }
+    },
+    {
+      "id": "implication-049",
+      "section": "2.3",
+      "rationale": "§2.3: delete is not in the closure of publish",
+      "mutation": "Let publish imply delete.",
+      "input": {
+        "held": "publish",
+        "required": "delete"
+      },
+      "expected": {
+        "implies": false
+      }
+    },
+    {
+      "id": "implication-050",
+      "section": "2.3",
+      "rationale": "§2.3: send is implied by no other action, admin included",
+      "mutation": "Let publish imply send.",
+      "input": {
+        "held": "publish",
+        "required": "send"
+      },
+      "expected": {
+        "implies": false
+      }
+    },
+    {
+      "id": "implication-051",
+      "section": "2.3",
+      "rationale": "§2.3: every action implies itself",
+      "mutation": "Leave publish out of its own closure.",
+      "input": {
+        "held": "publish",
+        "required": "publish"
+      },
+      "expected": {
+        "implies": true
+      }
+    },
+    {
+      "id": "implication-052",
+      "section": "2.3",
+      "rationale": "§2.3: pay is implied by no other action, admin included",
+      "mutation": "Let publish imply pay.",
+      "input": {
+        "held": "publish",
+        "required": "pay"
+      },
+      "expected": {
+        "implies": false
+      }
+    },
+    {
+      "id": "implication-053",
+      "section": "2.3",
+      "rationale": "§2.3: admin is implied by no action but itself, so publish does not imply it",
+      "mutation": "Let publish imply admin.",
+      "input": {
+        "held": "publish",
+        "required": "admin"
+      },
+      "expected": {
+        "implies": false
+      }
+    },
+    {
+      "id": "implication-054",
+      "section": "2.3",
+      "rationale": "§2.3: the closure of publish holds none of create, update, delete",
+      "mutation": "Treat a required write as met by any action, publish included.",
+      "input": {
+        "held": "publish",
+        "required": "write"
+      },
+      "expected": {
+        "implies": false
+      }
+    },
+    {
+      "id": "implication-055",
+      "section": "2.3",
+      "rationale": "§2.3: pay implies read",
+      "mutation": "Drop read from the closure of pay.",
+      "input": {
+        "held": "pay",
+        "required": "read"
+      },
+      "expected": {
+        "implies": true
+      }
+    },
+    {
+      "id": "implication-056",
+      "section": "2.3",
+      "rationale": "§2.3: create is not in the closure of pay",
+      "mutation": "Let pay imply create.",
+      "input": {
+        "held": "pay",
+        "required": "create"
+      },
+      "expected": {
+        "implies": false
+      }
+    },
+    {
+      "id": "implication-057",
+      "section": "2.3",
+      "rationale": "§2.3: update is not in the closure of pay",
+      "mutation": "Let pay imply update.",
+      "input": {
+        "held": "pay",
+        "required": "update"
+      },
+      "expected": {
+        "implies": false
+      }
+    },
+    {
+      "id": "implication-058",
+      "section": "2.3",
+      "rationale": "§2.3: delete is not in the closure of pay",
+      "mutation": "Let pay imply delete.",
+      "input": {
+        "held": "pay",
+        "required": "delete"
+      },
+      "expected": {
+        "implies": false
+      }
+    },
+    {
+      "id": "implication-059",
+      "section": "2.3",
+      "rationale": "§2.3: send is implied by no other action, admin included",
+      "mutation": "Let pay imply send.",
+      "input": {
+        "held": "pay",
+        "required": "send"
+      },
+      "expected": {
+        "implies": false
+      }
+    },
+    {
+      "id": "implication-060",
+      "section": "2.3",
+      "rationale": "§2.3: publish is implied by no other action, admin included",
+      "mutation": "Let pay imply publish.",
+      "input": {
+        "held": "pay",
+        "required": "publish"
+      },
+      "expected": {
+        "implies": false
+      }
+    },
+    {
+      "id": "implication-061",
+      "section": "2.3",
+      "rationale": "§2.3: every action implies itself",
+      "mutation": "Leave pay out of its own closure.",
+      "input": {
+        "held": "pay",
+        "required": "pay"
+      },
+      "expected": {
+        "implies": true
+      }
+    },
+    {
+      "id": "implication-062",
+      "section": "2.3",
+      "rationale": "§2.3: admin is implied by no action but itself, so pay does not imply it",
+      "mutation": "Let pay imply admin.",
+      "input": {
+        "held": "pay",
+        "required": "admin"
+      },
+      "expected": {
+        "implies": false
+      }
+    },
+    {
+      "id": "implication-063",
+      "section": "2.3",
+      "rationale": "§2.3: the closure of pay holds none of create, update, delete",
+      "mutation": "Treat a required write as met by any action, pay included.",
+      "input": {
+        "held": "pay",
+        "required": "write"
+      },
+      "expected": {
+        "implies": false
+      }
+    },
+    {
+      "id": "implication-064",
+      "section": "2.3",
+      "rationale": "§2.3: admin implies read",
+      "mutation": "Drop read from the closure of admin.",
+      "input": {
+        "held": "admin",
+        "required": "read"
+      },
+      "expected": {
+        "implies": true
+      }
+    },
+    {
+      "id": "implication-065",
+      "section": "2.3",
+      "rationale": "§2.3: admin implies create",
+      "mutation": "Drop create from the closure of admin.",
+      "input": {
+        "held": "admin",
+        "required": "create"
+      },
+      "expected": {
+        "implies": true
+      }
+    },
+    {
+      "id": "implication-066",
+      "section": "2.3",
+      "rationale": "§2.3: admin implies update",
+      "mutation": "Drop update from the closure of admin.",
+      "input": {
+        "held": "admin",
+        "required": "update"
+      },
+      "expected": {
+        "implies": true
+      }
+    },
+    {
+      "id": "implication-067",
+      "section": "2.3",
+      "rationale": "§2.3: admin implies delete",
+      "mutation": "Drop delete from the closure of admin.",
+      "input": {
+        "held": "admin",
+        "required": "delete"
+      },
+      "expected": {
+        "implies": true
+      }
+    },
+    {
+      "id": "implication-068",
+      "section": "2.3",
+      "rationale": "§2.3: send is implied by no other action, admin included",
+      "mutation": "Let admin imply send.",
+      "input": {
+        "held": "admin",
+        "required": "send"
+      },
+      "expected": {
+        "implies": false
+      }
+    },
+    {
+      "id": "implication-069",
+      "section": "2.3",
+      "rationale": "§2.3: publish is implied by no other action, admin included",
+      "mutation": "Let admin imply publish.",
+      "input": {
+        "held": "admin",
+        "required": "publish"
+      },
+      "expected": {
+        "implies": false
+      }
+    },
+    {
+      "id": "implication-070",
+      "section": "2.3",
+      "rationale": "§2.3: pay is implied by no other action, admin included",
+      "mutation": "Let admin imply pay.",
+      "input": {
+        "held": "admin",
+        "required": "pay"
+      },
+      "expected": {
+        "implies": false
+      }
+    },
+    {
+      "id": "implication-071",
+      "section": "2.3",
+      "rationale": "§2.3: every action implies itself",
+      "mutation": "Leave admin out of its own closure.",
+      "input": {
+        "held": "admin",
+        "required": "admin"
+      },
+      "expected": {
+        "implies": true
+      }
+    },
+    {
+      "id": "implication-072",
+      "section": "2.3",
+      "rationale": "§2.3: a required write is met by any of create, update, delete in the closure of admin",
+      "mutation": "Require all three of create, update and delete for a required write, so admin does not meet it.",
+      "input": {
+        "held": "admin",
+        "required": "write"
+      },
+      "expected": {
+        "implies": true
+      }
+    },
+    {
+      "id": "implication-073",
+      "section": "2.3",
+      "rationale": "§2.3: held write stands for create, update and delete, whose closure includes read",
+      "mutation": "Take the closure of a held write without expanding it, so it holds no read.",
+      "input": {
+        "held": "write",
+        "required": "read"
+      },
+      "expected": {
+        "implies": true
+      }
+    },
+    {
+      "id": "implication-074",
+      "section": "2.3",
+      "rationale": "§2.3: held write stands for create, update and delete, whose closure includes create",
+      "mutation": "Take the closure of a held write without expanding it, so it holds no create.",
+      "input": {
+        "held": "write",
+        "required": "create"
+      },
+      "expected": {
+        "implies": true
+      }
+    },
+    {
+      "id": "implication-075",
+      "section": "2.3",
+      "rationale": "§2.3: held write stands for create, update and delete, whose closure includes update",
+      "mutation": "Take the closure of a held write without expanding it, so it holds no update.",
+      "input": {
+        "held": "write",
+        "required": "update"
+      },
+      "expected": {
+        "implies": true
+      }
+    },
+    {
+      "id": "implication-076",
+      "section": "2.3",
+      "rationale": "§2.3: held write stands for create, update and delete, whose closure includes delete",
+      "mutation": "Take the closure of a held write without expanding it, so it holds no delete.",
+      "input": {
+        "held": "write",
+        "required": "delete"
+      },
+      "expected": {
+        "implies": true
+      }
+    },
+    {
+      "id": "implication-077",
+      "section": "2.3",
+      "rationale": "§2.3: send is implied by no other action, admin included",
+      "mutation": "Let write imply send.",
+      "input": {
+        "held": "write",
+        "required": "send"
+      },
+      "expected": {
+        "implies": false
+      }
+    },
+    {
+      "id": "implication-078",
+      "section": "2.3",
+      "rationale": "§2.3: publish is implied by no other action, admin included",
+      "mutation": "Let write imply publish.",
+      "input": {
+        "held": "write",
+        "required": "publish"
+      },
+      "expected": {
+        "implies": false
+      }
+    },
+    {
+      "id": "implication-079",
+      "section": "2.3",
+      "rationale": "§2.3: pay is implied by no other action, admin included",
+      "mutation": "Let write imply pay.",
+      "input": {
+        "held": "write",
+        "required": "pay"
+      },
+      "expected": {
+        "implies": false
+      }
+    },
+    {
+      "id": "implication-080",
+      "section": "2.3",
+      "rationale": "§2.3: the closure of write (create, update, delete, read) does not include admin",
+      "mutation": "Let write imply admin.",
+      "input": {
+        "held": "write",
+        "required": "admin"
+      },
+      "expected": {
+        "implies": false
+      }
+    },
+    {
+      "id": "implication-081",
+      "section": "2.3",
+      "rationale": "§2.3: held write expands to create, update and delete, which satisfy a required write",
+      "mutation": "Expand a held write and then compare it literally with the required write.",
+      "input": {
+        "held": "write",
+        "required": "write"
+      },
+      "expected": {
+        "implies": true
+      }
+    }
+  ]
+}

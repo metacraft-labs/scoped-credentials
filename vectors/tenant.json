@@ -1,0 +1,404 @@
+{
+  "suite": "tenant",
+  "vectors": [
+    {
+      "id": "tenant-001",
+      "section": "2.4",
+      "rationale": "§2.4 rule 2: a coarse entry covers resources of the selected organisation only",
+      "mutation": "Let a coarse entry cover resources of any tenant.",
+      "input": {
+        "registry": [
+          "git"
+        ],
+        "entries": [
+          "git:read"
+        ],
+        "selected_organization": "org_8f3",
+        "request": {
+          "service": "git",
+          "object_type": "repo",
+          "action": "read",
+          "resources": [
+            "org_other/col_1"
+          ]
+        }
+      },
+      "expected": {
+        "decision": "insufficient_scope",
+        "required_scope": null
+      }
+    },
+    {
+      "id": "tenant-002",
+      "section": "2.4",
+      "rationale": "§2.4 rule 2: an entry whose tenant is another organisation covers nothing for the request",
+      "mutation": "Match the entry's pattern without checking that its tenant is the selected organisation.",
+      "input": {
+        "registry": [
+          "git"
+        ],
+        "entries": [
+          "git.repo:read:org_other/col_1"
+        ],
+        "selected_organization": "org_8f3",
+        "request": {
+          "service": "git",
+          "object_type": "repo",
+          "action": "read",
+          "resources": [
+            "org_other/col_1"
+          ]
+        }
+      },
+      "expected": {
+        "decision": "insufficient_scope",
+        "required_scope": null
+      }
+    },
+    {
+      "id": "tenant-003",
+      "section": "2.4",
+      "rationale": "§2.4 rule 2: an entry for the right resource covers nothing when another organisation is selected",
+      "mutation": "Ignore the selected organisation when the entry's pattern matches the resource.",
+      "input": {
+        "registry": [
+          "git"
+        ],
+        "entries": [
+          "git.repo:read:org_8f3/col_1"
+        ],
+        "selected_organization": "org_other",
+        "request": {
+          "service": "git",
+          "object_type": "repo",
+          "action": "read",
+          "resources": [
+            "org_8f3/col_1"
+          ]
+        }
+      },
+      "expected": {
+        "decision": "insufficient_scope",
+        "required_scope": null
+      }
+    },
+    {
+      "id": "tenant-004",
+      "section": "2.4",
+      "rationale": "§2.4 rule 2: an entry for the selected organisation covers its resources",
+      "mutation": "Resolve every tenant through the service's records, organization kind included, so an unlisted organisation is refused.",
+      "input": {
+        "registry": [
+          "git"
+        ],
+        "entries": [
+          "git.repo:read:org_8f3/col_1"
+        ],
+        "selected_organization": "org_8f3",
+        "request": {
+          "service": "git",
+          "object_type": "repo",
+          "action": "read",
+          "resources": [
+            "org_8f3/col_1"
+          ]
+        }
+      },
+      "expected": {
+        "decision": "covered"
+      }
+    },
+    {
+      "id": "tenant-005",
+      "section": "2.4",
+      "rationale": "§2.4 rule 3: a pattern whose tenant is '*' refuses the credential",
+      "mutation": "Accept '*' as a tenant segment matching any tenant.",
+      "input": {
+        "registry": [
+          "git"
+        ],
+        "entries": [
+          {
+            "type": "https://metacraft-labs.com/authz/git",
+            "actions": [
+              "read"
+            ],
+            "object_type": "repo",
+            "resources": [
+              "*"
+            ]
+          }
+        ],
+        "selected_organization": "org_8f3",
+        "request": {
+          "service": "git",
+          "object_type": "repo",
+          "action": "read",
+          "resources": [
+            "org_8f3/col_1"
+          ]
+        }
+      },
+      "expected": {
+        "decision": "refused",
+        "reason": "cross_tenant_pattern"
+      }
+    },
+    {
+      "id": "tenant-006",
+      "section": "2.4",
+      "rationale": "§2.4 rule 3: a '*' tenant with fixed segments after it still crosses tenants",
+      "mutation": "Refuse a '*' tenant only when it is the whole pattern.",
+      "input": {
+        "registry": [
+          "git"
+        ],
+        "entries": [
+          {
+            "type": "https://metacraft-labs.com/authz/git",
+            "actions": [
+              "read"
+            ],
+            "object_type": "repo",
+            "resources": [
+              "*/col_1"
+            ]
+          }
+        ],
+        "selected_organization": "org_8f3",
+        "request": {
+          "service": "git",
+          "object_type": "repo",
+          "action": "read",
+          "resources": [
+            "org_8f3/col_1"
+          ]
+        }
+      },
+      "expected": {
+        "decision": "refused",
+        "reason": "cross_tenant_pattern"
+      }
+    },
+    {
+      "id": "tenant-007",
+      "section": "2.4",
+      "rationale": "§2.4 rules 1 and 4: a billing entry's customer, owned by the selected organisation, is covered",
+      "mutation": "Compare a billing customer with the selected organisation literally instead of resolving it.",
+      "input": {
+        "registry": [
+          "billing"
+        ],
+        "entries": [
+          "billing.subscription:pay:cus_41c"
+        ],
+        "selected_organization": "org_8f3",
+        "request": {
+          "service": "billing",
+          "object_type": "subscription",
+          "action": "pay",
+          "resources": [
+            "cus_41c"
+          ]
+        },
+        "service_records": {
+          "tenant_owners": {
+            "cus_41c": "org_8f3"
+          }
+        }
+      },
+      "expected": {
+        "decision": "covered"
+      }
+    },
+    {
+      "id": "tenant-008",
+      "section": "2.4",
+      "rationale": "§2.4 rules 2 and 4: a customer another organisation owns is covered by nothing; §6.1: pay is per call",
+      "mutation": "Cover a billing entry whose customer equals the request's without resolving the customer's owner.",
+      "input": {
+        "registry": [
+          "billing"
+        ],
+        "entries": [
+          "billing.subscription:pay:cus_41c"
+        ],
+        "selected_organization": "org_8f3",
+        "request": {
+          "service": "billing",
+          "object_type": "subscription",
+          "action": "pay",
+          "resources": [
+            "cus_41c"
+          ]
+        },
+        "service_records": {
+          "tenant_owners": {
+            "cus_41c": "org_other"
+          }
+        }
+      },
+      "expected": {
+        "decision": "insufficient_scope",
+        "required_scope": null,
+        "approval": "per_call"
+      }
+    },
+    {
+      "id": "tenant-009",
+      "section": "2.4",
+      "rationale": "§2.4 rule 2: a customer the service cannot resolve to the selected organisation is covered by nothing",
+      "mutation": "Treat a customer the service cannot resolve as belonging to the selected organisation.",
+      "input": {
+        "registry": [
+          "billing"
+        ],
+        "entries": [
+          "billing.subscription:read:cus_41c"
+        ],
+        "selected_organization": "org_8f3",
+        "request": {
+          "service": "billing",
+          "object_type": "subscription",
+          "action": "read",
+          "resources": [
+            "cus_41c"
+          ]
+        },
+        "service_records": {
+          "tenant_owners": {}
+        }
+      },
+      "expected": {
+        "decision": "insufficient_scope",
+        "required_scope": null
+      }
+    },
+    {
+      "id": "tenant-010",
+      "section": "2.4",
+      "rationale": "§2.4 rule 2: a coarse billing entry covers a customer the selected organisation owns",
+      "mutation": "Let a coarse entry cover only resources whose tenant equals the selected organisation literally.",
+      "input": {
+        "registry": [
+          "billing"
+        ],
+        "entries": [
+          "billing:read"
+        ],
+        "selected_organization": "org_8f3",
+        "request": {
+          "service": "billing",
+          "object_type": "subscription",
+          "action": "read",
+          "resources": [
+            "cus_41c"
+          ]
+        },
+        "service_records": {
+          "tenant_owners": {
+            "cus_41c": "org_8f3"
+          }
+        }
+      },
+      "expected": {
+        "decision": "covered"
+      }
+    },
+    {
+      "id": "tenant-011",
+      "section": "2.4",
+      "rationale": "§2.4 rule 2: a coarse billing entry covers nothing for a customer another organisation owns",
+      "mutation": "Let a coarse entry cover every resource of a service whose tenant kind is not organization.",
+      "input": {
+        "registry": [
+          "billing"
+        ],
+        "entries": [
+          "billing:read"
+        ],
+        "selected_organization": "org_8f3",
+        "request": {
+          "service": "billing",
+          "object_type": "subscription",
+          "action": "read",
+          "resources": [
+            "cus_99"
+          ]
+        },
+        "service_records": {
+          "tenant_owners": {
+            "cus_99": "org_other"
+          }
+        }
+      },
+      "expected": {
+        "decision": "insufficient_scope",
+        "required_scope": null
+      }
+    },
+    {
+      "id": "tenant-012",
+      "section": "2.4",
+      "rationale": "§2.4 rule 1: a tenant kind of a product's own organisations is resolved by the service",
+      "mutation": "Compare an isonim-organization tenant with the selected organisation literally.",
+      "input": {
+        "registry": [
+          "isonim"
+        ],
+        "entries": [
+          "isonim.app:read:iso_7"
+        ],
+        "selected_organization": "org_8f3",
+        "request": {
+          "service": "isonim",
+          "object_type": "app",
+          "action": "read",
+          "resources": [
+            "iso_7/app_1"
+          ]
+        },
+        "service_records": {
+          "tenant_owners": {
+            "iso_7": "org_8f3"
+          }
+        }
+      },
+      "expected": {
+        "decision": "covered"
+      }
+    },
+    {
+      "id": "tenant-013",
+      "section": "2.4",
+      "rationale": "§2.4 rule 1: for an organization-kind service the tenant is compared directly, never resolved",
+      "mutation": "Resolve tenants through the service's records for every tenant kind, organization included.",
+      "input": {
+        "registry": [
+          "git"
+        ],
+        "entries": [
+          "git.repo:read:iso_7/col_1"
+        ],
+        "selected_organization": "org_8f3",
+        "request": {
+          "service": "git",
+          "object_type": "repo",
+          "action": "read",
+          "resources": [
+            "iso_7/col_1"
+          ]
+        },
+        "service_records": {
+          "tenant_owners": {
+            "iso_7": "org_8f3"
+          }
+        }
+      },
+      "expected": {
+        "decision": "insufficient_scope",
+        "required_scope": null
+      }
+    }
+  ]
+}

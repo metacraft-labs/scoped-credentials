@@ -1,0 +1,99 @@
+{
+  "git": {
+    "service": "git",
+    "tenant_kind": "organization",
+    "audiences": ["https://api.example.test/git"],
+    "locations": ["https://api.example.test/git/"],
+    "authorization_details_types_supported": ["https://metacraft-labs.com/authz/git"],
+    "object_types": {
+      "repo": {
+        "segments": ["repository"],
+        "actions": ["admin", "create", "delete", "read", "update"],
+        "limits": ["max_requests"]
+      },
+      "issue": {
+        "segments": ["repository", "issue"],
+        "actions": ["create", "delete", "read", "update"]
+      },
+      "repo_mirror": {
+        "segments": ["mirror"],
+        "actions": ["create", "delete", "read", "update"]
+      }
+    }
+  },
+  "billing": {
+    "service": "billing",
+    "tenant_kind": "billing-customer",
+    "audiences": ["https://api.example.test/billing"],
+    "locations": ["https://api.example.test/billing/"],
+    "authorization_details_types_supported": ["https://metacraft-labs.com/authz/billing"],
+    "object_types": {
+      "subscription": {
+        "segments": [],
+        "actions": ["admin", "pay", "read", "update"],
+        "limits": ["expires", "max_amount", "max_requests"]
+      }
+    }
+  },
+  "codetracer": {
+    "service": "codetracer",
+    "tenant_kind": "organization",
+    "audiences": ["https://api.example.test/codetracer"],
+    "locations": ["https://api.example.test/codetracer/"],
+    "authorization_details_types_supported": ["https://metacraft-labs.com/authz/codetracer"],
+    "object_types": {
+      "trace": {
+        "segments": ["trace"],
+        "actions": ["create", "delete", "publish", "read", "update"],
+        "filters": {
+          "environment": ["development", "production", "staging"],
+          "region": ["eu", "us"]
+        },
+        "limits": ["max_requests"]
+      }
+    }
+  },
+  "isonim": {
+    "service": "isonim",
+    "tenant_kind": "isonim-organization",
+    "audiences": ["https://api.example.test/isonim"],
+    "locations": ["https://api.example.test/isonim/"],
+    "authorization_details_types_supported": ["https://metacraft-labs.com/authz/isonim"],
+    "object_types": {
+      "app": {
+        "segments": ["app"],
+        "actions": ["admin", "create", "delete", "publish", "read", "update"]
+      },
+      "app.secret": {
+        "segments": ["app", "secret"],
+        "actions": ["create", "delete", "read", "update"]
+      }
+    }
+  },
+  "files": {
+    "service": "files",
+    "tenant_kind": "organization",
+    "audiences": ["https://api.example.test/files"],
+    "locations": ["https://api.example.test/files/"],
+    "authorization_details_types_supported": ["https://metacraft-labs.com/authz/files"],
+    "object_types": {
+      "object": {
+        "segments": ["collection", "object"],
+        "actions": ["create", "delete", "read", "update"]
+      }
+    }
+  },
+  "mail": {
+    "service": "mail",
+    "tenant_kind": "organization",
+    "audiences": ["https://api.example.test/mail"],
+    "locations": ["https://api.example.test/mail/"],
+    "authorization_details_types_supported": ["https://metacraft-labs.com/authz/mail"],
+    "object_types": {
+      "message": {
+        "segments": ["message"],
+        "actions": ["create", "read", "send"]
+      }
+    }
+  }
+}

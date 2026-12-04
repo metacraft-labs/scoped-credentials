@@ -1,0 +1,50 @@
+{
+  "corpus_version": "0.1.0",
+  "suites": {
+    "grammar": {
+      "file": "grammar.json",
+      "count": 55
+    },
+    "canonical": {
+      "file": "canonical.json",
+      "count": 20
+    },
+    "implication": {
+      "file": "implication.json",
+      "count": 81
+    },
+    "coverage": {
+      "file": "coverage.json",
+      "count": 42
+    },
+    "narrowing": {
+      "file": "narrowing.json",
+      "count": 37
+    },
+    "tenant": {
+      "file": "tenant.json",
+      "count": 13
+    },
+    "filter": {
+      "file": "filter.json",
+      "count": 15
+    },
+    "limits": {
+      "file": "limits.json",
+      "count": 10
+    },
+    "jwt": {
+      "file": "jwt.json",
+      "count": 35
+    },
+    "challenge": {
+      "file": "challenge.json",
+      "count": 8
+    },
+    "registry": {
+      "file": "registry.json",
+      "count": 18
+    }
+  },
+  "total": 334
+}

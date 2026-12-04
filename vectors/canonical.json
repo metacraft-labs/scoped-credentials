@@ -1,0 +1,526 @@
+{
+  "suite": "canonical",
+  "vectors": [
+    {
+      "id": "canonical-001",
+      "section": "2.2",
+      "rationale": "§2.2: compact strings differing only in action merge into one object with the union of actions",
+      "mutation": "Keep compact strings that differ only in action as separate objects.",
+      "input": {
+        "registry": [
+          "git"
+        ],
+        "a": [
+          "git.repo:read:org_8f3/col_2a91",
+          "git.repo:update:org_8f3/col_2a91"
+        ],
+        "b": [
+          {
+            "type": "https://metacraft-labs.com/authz/git",
+            "actions": [
+              "read",
+              "update"
+            ],
+            "object_type": "repo",
+            "resources": [
+              "org_8f3/col_2a91"
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "result": "equal"
+      }
+    },
+    {
+      "id": "canonical-002",
+      "section": "2.2",
+      "rationale": "§2.2: a scope claim and authorization_details carrying the same entries canonicalize to the same set",
+      "mutation": "Split a scope claim on ',' instead of on spaces.",
+      "input": {
+        "registry": [
+          "git"
+        ],
+        "a": "git.repo:read:org_8f3/col_2a91 git.repo:update:org_8f3/col_2a91",
+        "b": [
+          {
+            "type": "https://metacraft-labs.com/authz/git",
+            "actions": [
+              "read",
+              "update"
+            ],
+            "object_type": "repo",
+            "resources": [
+              "org_8f3/col_2a91"
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "result": "equal"
+      }
+    },
+    {
+      "id": "canonical-003",
+      "section": "2.2",
+      "rationale": "§2.2: actions are sorted in the canonical form, so an unsorted input array denotes the same entry",
+      "mutation": "Keep actions in input order instead of sorting them.",
+      "input": {
+        "registry": [
+          "git"
+        ],
+        "a": [
+          {
+            "type": "https://metacraft-labs.com/authz/git",
+            "actions": [
+              "update",
+              "read"
+            ],
+            "object_type": "repo",
+            "resources": [
+              "org_8f3/col_2a91"
+            ]
+          }
+        ],
+        "b": [
+          {
+            "type": "https://metacraft-labs.com/authz/git",
+            "actions": [
+              "read",
+              "update"
+            ],
+            "object_type": "repo",
+            "resources": [
+              "org_8f3/col_2a91"
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "result": "equal"
+      }
+    },
+    {
+      "id": "canonical-004",
+      "section": "2.2",
+      "rationale": "§2.2: the order of entries carries no meaning",
+      "mutation": "Compare entry lists in order instead of as sets.",
+      "input": {
+        "registry": [
+          "git"
+        ],
+        "a": "git.repo:read:org_8f3/col_a git.repo:read:org_8f3/col_b",
+        "b": "git.repo:read:org_8f3/col_b git.repo:read:org_8f3/col_a"
+      },
+      "expected": {
+        "result": "equal"
+      }
+    },
+    {
+      "id": "canonical-005",
+      "section": "2.3",
+      "rationale": "§2.3: write expands to create, delete and update, so the alias and the three actions are equal",
+      "mutation": "Store write as written instead of expanding it.",
+      "input": {
+        "registry": [
+          "git"
+        ],
+        "a": [
+          "git.repo:write:org_8f3/col_2a91"
+        ],
+        "b": [
+          "git.repo:create:org_8f3/col_2a91",
+          "git.repo:delete:org_8f3/col_2a91",
+          "git.repo:update:org_8f3/col_2a91"
+        ]
+      },
+      "expected": {
+        "result": "equal"
+      }
+    },
+    {
+      "id": "canonical-006",
+      "section": "2.2",
+      "rationale": "§2.2: strings that differ in their resource stay separate objects; they are not one entry with two resources",
+      "mutation": "Merge strings that differ only in resource into one object with both resources.",
+      "input": {
+        "registry": [
+          "git"
+        ],
+        "a": [
+          "git.repo:read:org_8f3/col_a",
+          "git.repo:read:org_8f3/col_b"
+        ],
+        "b": [
+          {
+            "type": "https://metacraft-labs.com/authz/git",
+            "actions": [
+              "read"
+            ],
+            "object_type": "repo",
+            "resources": [
+              "org_8f3/col_a",
+              "org_8f3/col_b"
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "result": "not_equal"
+      }
+    },
+    {
+      "id": "canonical-007",
+      "section": "2.2",
+      "rationale": "§2.2: implication is not canonicalization: read and update is not the same entry as update alone",
+      "mutation": "Close each entry's actions under implication before comparing.",
+      "input": {
+        "registry": [
+          "git"
+        ],
+        "a": [
+          "git.repo:read:org_8f3/col_2a91",
+          "git.repo:update:org_8f3/col_2a91"
+        ],
+        "b": [
+          "git.repo:update:org_8f3/col_2a91"
+        ]
+      },
+      "expected": {
+        "result": "not_equal"
+      }
+    },
+    {
+      "id": "canonical-008",
+      "section": "2.2",
+      "rationale": "§2.2: a coarse entry is not the same entry as a qualified one",
+      "mutation": "Drop object_type before comparing entries.",
+      "input": {
+        "registry": [
+          "git"
+        ],
+        "a": [
+          "git:read"
+        ],
+        "b": [
+          "git.repo:read"
+        ]
+      },
+      "expected": {
+        "result": "not_equal"
+      }
+    },
+    {
+      "id": "canonical-009",
+      "section": "2.2",
+      "rationale": "§2.2: an entry with a filter is not the same entry as one without",
+      "mutation": "Drop the filter member when canonicalizing.",
+      "input": {
+        "registry": [
+          "codetracer"
+        ],
+        "a": [
+          "codetracer.trace:read:org_8f3[environment=development]"
+        ],
+        "b": [
+          "codetracer.trace:read:org_8f3"
+        ]
+      },
+      "expected": {
+        "result": "not_equal"
+      }
+    },
+    {
+      "id": "canonical-010",
+      "section": "2.2",
+      "rationale": "§2.2: an unknown member is refused, not ignored, because it may be a restriction",
+      "mutation": "Ignore members the canonical form does not define.",
+      "input": {
+        "registry": [
+          "git"
+        ],
+        "a": [
+          {
+            "type": "https://metacraft-labs.com/authz/git",
+            "actions": [
+              "read"
+            ],
+            "object_type": "repo",
+            "resources": [
+              "org_8f3/col_2a91"
+            ],
+            "mode": "hold"
+          }
+        ],
+        "b": [
+          "git.repo:read:org_8f3/col_2a91"
+        ]
+      },
+      "expected": {
+        "result": "refused",
+        "side": "a",
+        "reason": "unknown_member"
+      }
+    },
+    {
+      "id": "canonical-011",
+      "section": "2.2",
+      "rationale": "§2.2: a type naming no registered service is refused",
+      "mutation": "Accept an entry for a service with no loaded registry entry.",
+      "input": {
+        "registry": [
+          "git"
+        ],
+        "a": [
+          "git:read"
+        ],
+        "b": [
+          {
+            "type": "https://metacraft-labs.com/authz/nosuch",
+            "actions": [
+              "read"
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "result": "refused",
+        "side": "b",
+        "reason": "unregistered_service"
+      }
+    },
+    {
+      "id": "canonical-012",
+      "section": "2.2",
+      "rationale": "§2.2: a type outside the authz namespace names no registered service",
+      "mutation": "Take the service from the last path segment of type, ignoring the rest of the URI.",
+      "input": {
+        "registry": [
+          "git"
+        ],
+        "a": [
+          {
+            "type": "https://example.test/authz/git",
+            "actions": [
+              "read"
+            ]
+          }
+        ],
+        "b": [
+          "git:read"
+        ]
+      },
+      "expected": {
+        "result": "refused",
+        "side": "a",
+        "reason": "unregistered_service"
+      }
+    },
+    {
+      "id": "canonical-013",
+      "section": "2.2",
+      "rationale": "§2.2 and §2.3: write is never stored, so a canonical object carrying it is malformed",
+      "mutation": "Expand a stored write in a canonical object instead of refusing it.",
+      "input": {
+        "registry": [
+          "git"
+        ],
+        "a": [
+          {
+            "type": "https://metacraft-labs.com/authz/git",
+            "actions": [
+              "write"
+            ]
+          }
+        ],
+        "b": [
+          "git:write"
+        ]
+      },
+      "expected": {
+        "result": "refused",
+        "side": "a",
+        "reason": "malformed_entry"
+      }
+    },
+    {
+      "id": "canonical-014",
+      "section": "2.2",
+      "rationale": "§2.2: an empty actions array is malformed",
+      "mutation": "Accept an empty actions array as an entry that grants nothing.",
+      "input": {
+        "registry": [
+          "git"
+        ],
+        "a": [
+          {
+            "type": "https://metacraft-labs.com/authz/git",
+            "actions": []
+          }
+        ],
+        "b": [
+          "git:read"
+        ]
+      },
+      "expected": {
+        "result": "refused",
+        "side": "a",
+        "reason": "malformed_entry"
+      }
+    },
+    {
+      "id": "canonical-015",
+      "section": "2.2",
+      "rationale": "§2.2: an empty resources array is malformed, not 'every resource'",
+      "mutation": "Treat an empty resources array as an absent one.",
+      "input": {
+        "registry": [
+          "git"
+        ],
+        "a": [
+          {
+            "type": "https://metacraft-labs.com/authz/git",
+            "actions": [
+              "read"
+            ],
+            "object_type": "repo",
+            "resources": []
+          }
+        ],
+        "b": [
+          "git.repo:read"
+        ]
+      },
+      "expected": {
+        "result": "refused",
+        "side": "a",
+        "reason": "malformed_entry"
+      }
+    },
+    {
+      "id": "canonical-016",
+      "section": "2.2",
+      "rationale": "§2.2: an empty filter is malformed, not 'no filter'",
+      "mutation": "Treat an empty filter object as an absent one.",
+      "input": {
+        "registry": [
+          "codetracer"
+        ],
+        "a": [
+          {
+            "type": "https://metacraft-labs.com/authz/codetracer",
+            "actions": [
+              "read"
+            ],
+            "object_type": "trace",
+            "filter": {}
+          }
+        ],
+        "b": [
+          "codetracer.trace:read"
+        ]
+      },
+      "expected": {
+        "result": "refused",
+        "side": "a",
+        "reason": "malformed_entry"
+      }
+    },
+    {
+      "id": "canonical-017",
+      "section": "2.4",
+      "rationale": "§2.4 rule 3: a canonical object whose pattern has '*' as its tenant is refused",
+      "mutation": "Check the tenant for '*' only in compact strings, not in canonical objects.",
+      "input": {
+        "registry": [
+          "git"
+        ],
+        "a": [
+          {
+            "type": "https://metacraft-labs.com/authz/git",
+            "actions": [
+              "read"
+            ],
+            "object_type": "repo",
+            "resources": [
+              "*/col_2a91"
+            ]
+          }
+        ],
+        "b": [
+          "git.repo:read"
+        ]
+      },
+      "expected": {
+        "result": "refused",
+        "side": "a",
+        "reason": "cross_tenant_pattern"
+      }
+    },
+    {
+      "id": "canonical-018",
+      "section": "2.2",
+      "rationale": "§2.2: an object type the service does not register is refused",
+      "mutation": "Accept any object type for a registered service.",
+      "input": {
+        "registry": [
+          "git"
+        ],
+        "a": [
+          "git.wiki:read:org_8f3"
+        ],
+        "b": [
+          "git:read"
+        ]
+      },
+      "expected": {
+        "result": "refused",
+        "side": "a",
+        "reason": "unregistered_object_type"
+      }
+    },
+    {
+      "id": "canonical-019",
+      "section": "2.1",
+      "rationale": "§2.1: a malformed compact string inside a scope claim refuses the claim; it is never read as coarser",
+      "mutation": "Drop a malformed compact string from a scope claim and keep the rest.",
+      "input": {
+        "registry": [
+          "git"
+        ],
+        "a": "git.repo:read:org_8f3/col_2a91 git:Read",
+        "b": "git.repo:read:org_8f3/col_2a91"
+      },
+      "expected": {
+        "result": "refused",
+        "side": "a",
+        "reason": "malformed_entry"
+      }
+    },
+    {
+      "id": "canonical-020",
+      "section": "2.2",
+      "rationale": "§2.2: a member with the wrong type (a string where an array is required) is malformed",
+      "mutation": "Wrap a string actions member in an array.",
+      "input": {
+        "registry": [
+          "git"
+        ],
+        "a": [
+          {
+            "type": "https://metacraft-labs.com/authz/git",
+            "actions": "read"
+          }
+        ],
+        "b": [
+          "git:read"
+        ]
+      },
+      "expected": {
+        "result": "refused",
+        "side": "a",
+        "reason": "malformed_entry"
+      }
+    }
+  ]
+}

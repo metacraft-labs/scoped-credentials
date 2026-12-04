@@ -1,0 +1,83 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Vocabulary registry entry",
+  "description": "What a service publishes about its scope vocabulary, and the verifier loads (docs/semantics.md §2.8). 'tenant_kind' is required: an entry without it is refused, never read as the default. The registry checker (tools/check_registry_entry.nim) adds the cross-member rule a schema cannot state: 'authorization_details_types_supported' lists this service's type.",
+  "type": "object",
+  "required": [
+    "service",
+    "tenant_kind",
+    "audiences",
+    "locations",
+    "authorization_details_types_supported",
+    "object_types"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "service": { "$ref": "canonical-entry.schema.json#/$defs/name" },
+    "tenant_kind": {
+      "description": "What the tenant segment of this service's resources identifies, such as 'organization' or 'billing-customer' (§2.4 rule 1).",
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9]*(-[a-z0-9]+)*$"
+    },
+    "audiences": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": { "type": "string", "minLength": 1 }
+    },
+    "locations": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": { "type": "string", "pattern": "^https://[^\\s]+$" }
+    },
+    "authorization_details_types_supported": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "pattern": "^https://metacraft-labs\\.com/authz/[a-z][a-z0-9_]*$"
+      }
+    },
+    "object_types": {
+      "description": "Per dotted object type name, its resources' segments after the tenant, its actions, filters and limits.",
+      "type": "object",
+      "minProperties": 1,
+      "propertyNames": { "pattern": "^[a-z][a-z0-9_]*(\\.[a-z][a-z0-9_]*)*$" },
+      "additionalProperties": { "$ref": "#/$defs/object_type" }
+    }
+  },
+  "$defs": {
+    "object_type": {
+      "type": "object",
+      "required": ["segments", "actions"],
+      "additionalProperties": false,
+      "properties": {
+        "segments": {
+          "description": "Names of the segments after the tenant, outermost first; empty when a resource is the tenant itself.",
+          "type": "array",
+          "uniqueItems": true,
+          "items": { "$ref": "canonical-entry.schema.json#/$defs/name" }
+        },
+        "actions": {
+          "description": "The actions this object type's routes use; never 'write' (§2.8).",
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": { "$ref": "canonical-entry.schema.json#/$defs/action" }
+        },
+        "filters": {
+          "description": "Filterable attributes and their value sets (§2.6).",
+          "$ref": "canonical-entry.schema.json#/$defs/filter"
+        },
+        "limits": {
+          "description": "The limits this object type's routes enforce (§2.7).",
+          "type": "array",
+          "uniqueItems": true,
+          "items": { "enum": ["expires", "max_amount", "max_requests"] }
+        }
+      }
+    }
+  }
+}

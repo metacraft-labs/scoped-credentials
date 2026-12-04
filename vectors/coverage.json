@@ -1,0 +1,1147 @@
+{
+  "suite": "coverage",
+  "vectors": [
+    {
+      "id": "coverage-001",
+      "section": "3.4",
+      "rationale": "§3.4: a coarse read entry covers a safe request on a route without a template",
+      "mutation": "Refuse every route without a template, coarse entries included.",
+      "input": {
+        "registry": [
+          "git"
+        ],
+        "entries": [
+          "git:read"
+        ],
+        "selected_organization": "org_8f3",
+        "request": {
+          "service": "git",
+          "object_type": null,
+          "action": "read",
+          "resources": null
+        }
+      },
+      "expected": {
+        "decision": "covered"
+      }
+    },
+    {
+      "id": "coverage-002",
+      "section": "3.2",
+      "rationale": "§3.2 rule 3: on a route without a template a required write is met by create, update or delete",
+      "mutation": "Compare the required write with the stored actions literally, so the expanded set never matches.",
+      "input": {
+        "registry": [
+          "git"
+        ],
+        "entries": [
+          "git:write"
+        ],
+        "selected_organization": "org_8f3",
+        "request": {
+          "service": "git",
+          "object_type": null,
+          "action": "write",
+          "resources": null
+        }
+      },
+      "expected": {
+        "decision": "covered"
+      }
+    },
+    {
+      "id": "coverage-003",
+      "section": "3.2",
+      "rationale": "§3.2 rule 3: create alone meets a required write on a route without a template",
+      "mutation": "Require all three of create, update and delete for an untemplated write.",
+      "input": {
+        "registry": [
+          "git"
+        ],
+        "entries": [
+          "git:create"
+        ],
+        "selected_organization": "org_8f3",
+        "request": {
+          "service": "git",
+          "object_type": null,
+          "action": "write",
+          "resources": null
+        }
+      },
+      "expected": {
+        "decision": "covered"
+      }
+    },
+    {
+      "id": "coverage-004",
+      "section": "3.2",
+      "rationale": "§3.2 rule 3 and §2.3: admin's closure contains create, so it meets an untemplated write",
+      "mutation": "Leave create, update and delete out of admin's closure.",
+      "input": {
+        "registry": [
+          "git"
+        ],
+        "entries": [
+          "git:admin"
+        ],
+        "selected_organization": "org_8f3",
+        "request": {
+          "service": "git",
+          "object_type": null,
+          "action": "write",
+          "resources": null
+        }
+      },
+      "expected": {
+        "decision": "covered"
+      }
+    },
+    {
+      "id": "coverage-005",
+      "section": "3.2",
+      "rationale": "§3.2 rule 3: read does not meet an untemplated write",
+      "mutation": "Treat every untemplated request as a read.",
+      "input": {
+        "registry": [
+          "git"
+        ],
+        "entries": [
+          "git:read"
+        ],
+        "selected_organization": "org_8f3",
+        "request": {
+          "service": "git",
+          "object_type": null,
+          "action": "write",
+          "resources": null
+        }
+      },
+      "expected": {
+        "decision": "insufficient_scope",
+        "required_scope": null
+      }
+    },
+    {
+      "id": "coverage-006",
+      "section": "3.3",
+      "rationale": "§3.3: a credential with only a resource-qualified entry is refused on a route without a template",
+      "mutation": "Let rule 2 pass for an untemplated route whatever the entry's object type.",
+      "input": {
+        "registry": [
+          "git"
+        ],
+        "entries": [
+          "git.repo:read:org_8f3/col_2a91"
+        ],
+        "selected_organization": "org_8f3",
+        "request": {
+          "service": "git",
+          "object_type": null,
+          "action": "read",
+          "resources": null
+        }
+      },
+      "expected": {
+        "decision": "insufficient_scope",
+        "required_scope": null
+      }
+    },
+    {
+      "id": "coverage-007",
+      "section": "3.3",
+      "rationale": "§3.3 and §3.2 rule 4: an entry with resources but no object type never covers an untemplated route",
+      "mutation": "Treat 'every resource of R is matched' as true when R names no resource.",
+      "input": {
+        "registry": [
+          "git"
+        ],
+        "entries": [
+          "git:read:org_8f3"
+        ],
+        "selected_organization": "org_8f3",
+        "request": {
+          "service": "git",
+          "object_type": null,
+          "action": "read",
+          "resources": null
+        }
+      },
+      "expected": {
+        "decision": "insufficient_scope",
+        "required_scope": null
+      }
+    },
+    {
+      "id": "coverage-008",
+      "section": "3.3",
+      "rationale": "§3.3 and §3.2 rule 2: an entry with an object type never covers an untemplated route",
+      "mutation": "Let an absent request object type match any entry object type.",
+      "input": {
+        "registry": [
+          "git"
+        ],
+        "entries": [
+          "git.repo:read"
+        ],
+        "selected_organization": "org_8f3",
+        "request": {
+          "service": "git",
+          "object_type": null,
+          "action": "read",
+          "resources": null
+        }
+      },
+      "expected": {
+        "decision": "insufficient_scope",
+        "required_scope": null
+      }
+    },
+    {
+      "id": "coverage-009",
+      "section": "3.4",
+      "rationale": "§3.4: a coarse entry covers every object type and resource of the selected organisation",
+      "mutation": "Require an entry's object type to be present and equal to the request's.",
+      "input": {
+        "registry": [
+          "git"
+        ],
+        "entries": [
+          "git:read"
+        ],
+        "selected_organization": "org_8f3",
+        "request": {
+          "service": "git",
+          "object_type": "repo",
+          "action": "read",
+          "resources": [
+            "org_8f3/col_2a91"
+          ]
+        }
+      },
+      "expected": {
+        "decision": "covered"
+      }
+    },
+    {
+      "id": "coverage-010",
+      "section": "3.2",
+      "rationale": "§3.2: an entry for one repository covers reading it",
+      "mutation": "Require the pattern to be strictly shorter than the resource.",
+      "input": {
+        "registry": [
+          "git"
+        ],
+        "entries": [
+          "git.repo:read:org_8f3/col_2a91"
+        ],
+        "selected_organization": "org_8f3",
+        "request": {
+          "service": "git",
+          "object_type": "repo",
+          "action": "read",
+          "resources": [
+            "org_8f3/col_2a91"
+          ]
+        }
+      },
+      "expected": {
+        "decision": "covered"
+      }
+    },
+    {
+      "id": "coverage-011",
+      "section": "3.2",
+      "rationale": "§3.2 rule 3: read does not imply update; §6.1: the required scope names the request",
+      "mutation": "Let read imply every action.",
+      "input": {
+        "registry": [
+          "git"
+        ],
+        "entries": [
+          "git.repo:read:org_8f3/col_2a91"
+        ],
+        "selected_organization": "org_8f3",
+        "request": {
+          "service": "git",
+          "object_type": "repo",
+          "action": "update",
+          "resources": [
+            "org_8f3/col_2a91"
+          ]
+        }
+      },
+      "expected": {
+        "decision": "insufficient_scope",
+        "required_scope": "git.repo:update:org_8f3/col_2a91"
+      }
+    },
+    {
+      "id": "coverage-012",
+      "section": "3.2",
+      "rationale": "§3.2 rule 3 and §2.3: update implies read",
+      "mutation": "Drop read from the closure of update.",
+      "input": {
+        "registry": [
+          "git"
+        ],
+        "entries": [
+          "git.repo:update:org_8f3/col_2a91"
+        ],
+        "selected_organization": "org_8f3",
+        "request": {
+          "service": "git",
+          "object_type": "repo",
+          "action": "read",
+          "resources": [
+            "org_8f3/col_2a91"
+          ]
+        }
+      },
+      "expected": {
+        "decision": "covered"
+      }
+    },
+    {
+      "id": "coverage-013",
+      "section": "3.2",
+      "rationale": "§3.2 rule 4: an entry for one repository does not cover a sibling repository",
+      "mutation": "Compare only the tenant segment of the pattern and the resource.",
+      "input": {
+        "registry": [
+          "git"
+        ],
+        "entries": [
+          "git.repo:read:org_8f3/col_a"
+        ],
+        "selected_organization": "org_8f3",
+        "request": {
+          "service": "git",
+          "object_type": "repo",
+          "action": "read",
+          "resources": [
+            "org_8f3/col_b"
+          ]
+        }
+      },
+      "expected": {
+        "decision": "insufficient_scope",
+        "required_scope": "git.repo:read:org_8f3/col_b"
+      }
+    },
+    {
+      "id": "coverage-014",
+      "section": "3.1",
+      "rationale": "§3.1: a listing names the organisation, and an entry for one repository is longer than that",
+      "mutation": "Let a pattern match a resource shorter than itself.",
+      "input": {
+        "registry": [
+          "git"
+        ],
+        "entries": [
+          "git.repo:read:org_8f3/col_2a91"
+        ],
+        "selected_organization": "org_8f3",
+        "request": {
+          "service": "git",
+          "object_type": "repo",
+          "action": "read",
+          "resources": [
+            "org_8f3"
+          ]
+        }
+      },
+      "expected": {
+        "decision": "insufficient_scope",
+        "required_scope": "git.repo:read:org_8f3"
+      }
+    },
+    {
+      "id": "coverage-015",
+      "section": "3.1",
+      "rationale": "§3.1: creating in an organisation names the organisation, which an entry for it covers",
+      "mutation": "Require a pattern to have more segments than the tenant alone.",
+      "input": {
+        "registry": [
+          "git"
+        ],
+        "entries": [
+          "git.repo:create:org_8f3"
+        ],
+        "selected_organization": "org_8f3",
+        "request": {
+          "service": "git",
+          "object_type": "repo",
+          "action": "create",
+          "resources": [
+            "org_8f3"
+          ]
+        }
+      },
+      "expected": {
+        "decision": "covered"
+      }
+    },
+    {
+      "id": "coverage-016",
+      "section": "3.1",
+      "rationale": "§3.1: an entry for one repository does not cover creating repositories in its organisation",
+      "mutation": "Match a pattern against a resource by the shorter of the two lengths.",
+      "input": {
+        "registry": [
+          "git"
+        ],
+        "entries": [
+          "git.repo:create:org_8f3/col_2a91"
+        ],
+        "selected_organization": "org_8f3",
+        "request": {
+          "service": "git",
+          "object_type": "repo",
+          "action": "create",
+          "resources": [
+            "org_8f3"
+          ]
+        }
+      },
+      "expected": {
+        "decision": "insufficient_scope",
+        "required_scope": "git.repo:create:org_8f3"
+      }
+    },
+    {
+      "id": "coverage-017",
+      "section": "2.5",
+      "rationale": "§2.5: a pattern is a prefix, so the organisation covers every repository in it",
+      "mutation": "Require a pattern to have exactly as many segments as the resource.",
+      "input": {
+        "registry": [
+          "git"
+        ],
+        "entries": [
+          "git.repo:read:org_8f3"
+        ],
+        "selected_organization": "org_8f3",
+        "request": {
+          "service": "git",
+          "object_type": "repo",
+          "action": "read",
+          "resources": [
+            "org_8f3/col_2a91"
+          ]
+        }
+      },
+      "expected": {
+        "decision": "covered"
+      }
+    },
+    {
+      "id": "coverage-018",
+      "section": "2.5",
+      "rationale": "§2.5: '*' matches one whole segment",
+      "mutation": "Treat '*' as a literal segment.",
+      "input": {
+        "registry": [
+          "git"
+        ],
+        "entries": [
+          "git.repo:delete:org_8f3/*"
+        ],
+        "selected_organization": "org_8f3",
+        "request": {
+          "service": "git",
+          "object_type": "repo",
+          "action": "delete",
+          "resources": [
+            "org_8f3/col_2a91"
+          ]
+        }
+      },
+      "expected": {
+        "decision": "covered"
+      }
+    },
+    {
+      "id": "coverage-019",
+      "section": "2.5",
+      "rationale": "§2.5: '*' never matches an absent segment, so it does not cover the organisation itself",
+      "mutation": "Let a trailing '*' match zero segments.",
+      "input": {
+        "registry": [
+          "git"
+        ],
+        "entries": [
+          "git.repo:read:org_8f3/*"
+        ],
+        "selected_organization": "org_8f3",
+        "request": {
+          "service": "git",
+          "object_type": "repo",
+          "action": "read",
+          "resources": [
+            "org_8f3"
+          ]
+        }
+      },
+      "expected": {
+        "decision": "insufficient_scope",
+        "required_scope": "git.repo:read:org_8f3"
+      }
+    },
+    {
+      "id": "coverage-020",
+      "section": "2.5",
+      "rationale": "§2.5: a pattern matches a resource with more segments; '*' then stands for one",
+      "mutation": "Let '*' match only the last segment of a resource.",
+      "input": {
+        "registry": [
+          "files"
+        ],
+        "entries": [
+          "files.object:read:org_8f3/*"
+        ],
+        "selected_organization": "org_8f3",
+        "request": {
+          "service": "files",
+          "object_type": "object",
+          "action": "read",
+          "resources": [
+            "org_8f3/col_1/obj_9"
+          ]
+        }
+      },
+      "expected": {
+        "decision": "covered"
+      }
+    },
+    {
+      "id": "coverage-021",
+      "section": "3.2",
+      "rationale": "§3.2 rule 2: an object type covers its dotted extensions",
+      "mutation": "Require the entry's object type to equal the request's exactly.",
+      "input": {
+        "registry": [
+          "isonim"
+        ],
+        "entries": [
+          "isonim.app:read:iso_7/app_1"
+        ],
+        "selected_organization": "org_8f3",
+        "request": {
+          "service": "isonim",
+          "object_type": "app.secret",
+          "action": "read",
+          "resources": [
+            "iso_7/app_1/sec_2"
+          ]
+        },
+        "service_records": {
+          "tenant_owners": {
+            "iso_7": "org_8f3"
+          }
+        }
+      },
+      "expected": {
+        "decision": "covered"
+      }
+    },
+    {
+      "id": "coverage-022",
+      "section": "3.2",
+      "rationale": "§3.2 rule 2: a longer object type does not cover its prefix",
+      "mutation": "Test the prefix relation in both directions.",
+      "input": {
+        "registry": [
+          "isonim"
+        ],
+        "entries": [
+          "isonim.app.secret:read:iso_7/app_1"
+        ],
+        "selected_organization": "org_8f3",
+        "request": {
+          "service": "isonim",
+          "object_type": "app",
+          "action": "read",
+          "resources": [
+            "iso_7/app_1"
+          ]
+        },
+        "service_records": {
+          "tenant_owners": {
+            "iso_7": "org_8f3"
+          }
+        }
+      },
+      "expected": {
+        "decision": "insufficient_scope",
+        "required_scope": "isonim.app:read:iso_7/app_1"
+      }
+    },
+    {
+      "id": "coverage-023",
+      "section": "3.2",
+      "rationale": "§3.2 rule 2: an object type that is neither the request's nor a dotted prefix of it covers nothing, even where its pattern matches",
+      "mutation": "Ignore the object type when the entry names a resource.",
+      "input": {
+        "registry": [
+          "git"
+        ],
+        "entries": [
+          "git.repo:read:org_8f3"
+        ],
+        "selected_organization": "org_8f3",
+        "request": {
+          "service": "git",
+          "object_type": "issue",
+          "action": "read",
+          "resources": [
+            "org_8f3/col_1/iss_4"
+          ]
+        }
+      },
+      "expected": {
+        "decision": "insufficient_scope",
+        "required_scope": "git.issue:read:org_8f3/col_1/iss_4"
+      }
+    },
+    {
+      "id": "coverage-024",
+      "section": "3.2",
+      "rationale": "§3.2 rule 1: an entry of another service covers nothing",
+      "mutation": "Skip the comparison of the entry's type with the request's service.",
+      "input": {
+        "registry": [
+          "billing",
+          "git"
+        ],
+        "entries": [
+          "billing:read"
+        ],
+        "selected_organization": "org_8f3",
+        "request": {
+          "service": "git",
+          "object_type": "repo",
+          "action": "read",
+          "resources": [
+            "org_8f3/col_1"
+          ]
+        }
+      },
+      "expected": {
+        "decision": "insufficient_scope",
+        "required_scope": "git.repo:read:org_8f3/col_1"
+      }
+    },
+    {
+      "id": "coverage-025",
+      "section": "3.4",
+      "rationale": "§3.4: admin covers delete, which admin implies (§2.3)",
+      "mutation": "Drop delete from admin's closure.",
+      "input": {
+        "registry": [
+          "git"
+        ],
+        "entries": [
+          "git:admin"
+        ],
+        "selected_organization": "org_8f3",
+        "request": {
+          "service": "git",
+          "object_type": "repo",
+          "action": "delete",
+          "resources": [
+            "org_8f3/col_1"
+          ]
+        }
+      },
+      "expected": {
+        "decision": "covered"
+      }
+    },
+    {
+      "id": "coverage-026",
+      "section": "3.4",
+      "rationale": "§3.4: a route classified admin is covered by admin only, not by write",
+      "mutation": "Let write imply admin.",
+      "input": {
+        "registry": [
+          "git"
+        ],
+        "entries": [
+          "git:write"
+        ],
+        "selected_organization": "org_8f3",
+        "request": {
+          "service": "git",
+          "object_type": "repo",
+          "action": "admin",
+          "resources": [
+            "org_8f3/col_1"
+          ]
+        }
+      },
+      "expected": {
+        "decision": "insufficient_scope",
+        "required_scope": "git.repo:admin:org_8f3/col_1"
+      }
+    },
+    {
+      "id": "coverage-027",
+      "section": "3.4",
+      "rationale": "§3.4: billing:write does not cover a checkout, which is pay; §6.1: pay is approved per call",
+      "mutation": "Let write imply pay.",
+      "input": {
+        "registry": [
+          "billing"
+        ],
+        "entries": [
+          "billing:write"
+        ],
+        "selected_organization": "org_8f3",
+        "request": {
+          "service": "billing",
+          "object_type": "subscription",
+          "action": "pay",
+          "resources": [
+            "cus_41c"
+          ]
+        },
+        "service_records": {
+          "tenant_owners": {
+            "cus_41c": "org_8f3"
+          }
+        }
+      },
+      "expected": {
+        "decision": "insufficient_scope",
+        "required_scope": "billing.subscription:pay:cus_41c",
+        "approval": "per_call"
+      }
+    },
+    {
+      "id": "coverage-028",
+      "section": "2.3",
+      "rationale": "§2.3: pay is implied by no other action, admin included",
+      "mutation": "Add pay to admin's closure.",
+      "input": {
+        "registry": [
+          "billing"
+        ],
+        "entries": [
+          "billing:admin"
+        ],
+        "selected_organization": "org_8f3",
+        "request": {
+          "service": "billing",
+          "object_type": "subscription",
+          "action": "pay",
+          "resources": [
+            "cus_41c"
+          ]
+        },
+        "service_records": {
+          "tenant_owners": {
+            "cus_41c": "org_8f3"
+          }
+        }
+      },
+      "expected": {
+        "decision": "insufficient_scope",
+        "required_scope": "billing.subscription:pay:cus_41c",
+        "approval": "per_call"
+      }
+    },
+    {
+      "id": "coverage-029",
+      "section": "3.4",
+      "rationale": "§3.4: an entry naming pay covers a pay route of a customer the organisation owns (§2.4 rule 4)",
+      "mutation": "Refuse every pay route regardless of the entry.",
+      "input": {
+        "registry": [
+          "billing"
+        ],
+        "entries": [
+          "billing:pay"
+        ],
+        "selected_organization": "org_8f3",
+        "request": {
+          "service": "billing",
+          "object_type": "subscription",
+          "action": "pay",
+          "resources": [
+            "cus_41c"
+          ]
+        },
+        "service_records": {
+          "tenant_owners": {
+            "cus_41c": "org_8f3"
+          }
+        }
+      },
+      "expected": {
+        "decision": "covered"
+      }
+    },
+    {
+      "id": "coverage-030",
+      "section": "2.3",
+      "rationale": "§2.3: send implies read",
+      "mutation": "Drop read from the closure of send.",
+      "input": {
+        "registry": [
+          "mail"
+        ],
+        "entries": [
+          "mail.message:send:org_8f3/msg_1"
+        ],
+        "selected_organization": "org_8f3",
+        "request": {
+          "service": "mail",
+          "object_type": "message",
+          "action": "read",
+          "resources": [
+            "org_8f3/msg_1"
+          ]
+        }
+      },
+      "expected": {
+        "decision": "covered"
+      }
+    },
+    {
+      "id": "coverage-031",
+      "section": "2.3",
+      "rationale": "§2.3: publish is implied by no other action; §6.1: it is approved per call",
+      "mutation": "Let update imply publish.",
+      "input": {
+        "registry": [
+          "codetracer"
+        ],
+        "entries": [
+          "codetracer.trace:update:org_8f3/tr_1"
+        ],
+        "selected_organization": "org_8f3",
+        "request": {
+          "service": "codetracer",
+          "object_type": "trace",
+          "action": "publish",
+          "resources": [
+            "org_8f3/tr_1"
+          ]
+        }
+      },
+      "expected": {
+        "decision": "insufficient_scope",
+        "required_scope": "codetracer.trace:publish:org_8f3/tr_1",
+        "approval": "per_call"
+      }
+    },
+    {
+      "id": "coverage-032",
+      "section": "3.1",
+      "rationale": "§3.1: a request naming several resources is covered when one entry matches each",
+      "mutation": "Check only the first resource of the request.",
+      "input": {
+        "registry": [
+          "git"
+        ],
+        "entries": [
+          "git.repo:read:org_8f3"
+        ],
+        "selected_organization": "org_8f3",
+        "request": {
+          "service": "git",
+          "object_type": "repo",
+          "action": "read",
+          "resources": [
+            "org_8f3/col_a",
+            "org_8f3/col_b"
+          ]
+        }
+      },
+      "expected": {
+        "decision": "covered"
+      }
+    },
+    {
+      "id": "coverage-033",
+      "section": "3.2",
+      "rationale": "§3.2: two entries that each cover one resource do not together cover a request naming both",
+      "mutation": "Cover each resource by any entry instead of all resources by one entry.",
+      "input": {
+        "registry": [
+          "git"
+        ],
+        "entries": [
+          "git.repo:read:org_8f3/col_a",
+          "git.repo:read:org_8f3/col_b"
+        ],
+        "selected_organization": "org_8f3",
+        "request": {
+          "service": "git",
+          "object_type": "repo",
+          "action": "read",
+          "resources": [
+            "org_8f3/col_a",
+            "org_8f3/col_b"
+          ]
+        }
+      },
+      "expected": {
+        "decision": "insufficient_scope",
+        "required_scope": null
+      }
+    },
+    {
+      "id": "coverage-034",
+      "section": "3.2",
+      "rationale": "§3.2: a credential covers when one of its entries does, whichever position it has",
+      "mutation": "Consult only the first entry of the credential.",
+      "input": {
+        "registry": [
+          "git"
+        ],
+        "entries": [
+          "git.repo:read:org_8f3/col_a",
+          "git.repo:update:org_8f3/col_b"
+        ],
+        "selected_organization": "org_8f3",
+        "request": {
+          "service": "git",
+          "object_type": "repo",
+          "action": "update",
+          "resources": [
+            "org_8f3/col_b"
+          ]
+        }
+      },
+      "expected": {
+        "decision": "covered"
+      }
+    },
+    {
+      "id": "coverage-035",
+      "section": "3.2",
+      "rationale": "§3.2: membership grants nothing a scope does not; a credential with no entries covers nothing",
+      "mutation": "Cover any request for the selected organisation when the credential has no entries.",
+      "input": {
+        "registry": [
+          "git"
+        ],
+        "entries": [],
+        "selected_organization": "org_8f3",
+        "request": {
+          "service": "git",
+          "object_type": "repo",
+          "action": "read",
+          "resources": [
+            "org_8f3/col_1"
+          ]
+        }
+      },
+      "expected": {
+        "decision": "insufficient_scope",
+        "required_scope": "git.repo:read:org_8f3/col_1"
+      }
+    },
+    {
+      "id": "coverage-036",
+      "section": "2.2",
+      "rationale": "§2.2: an entry for a service with no loaded registry entry refuses the credential",
+      "mutation": "Skip entries whose service is not registered instead of refusing.",
+      "input": {
+        "registry": [
+          "git"
+        ],
+        "entries": [
+          "nosuch:read"
+        ],
+        "selected_organization": "org_8f3",
+        "request": {
+          "service": "git",
+          "object_type": "repo",
+          "action": "read",
+          "resources": [
+            "org_8f3/col_1"
+          ]
+        }
+      },
+      "expected": {
+        "decision": "refused",
+        "reason": "unregistered_service"
+      }
+    },
+    {
+      "id": "coverage-037",
+      "section": "2.2",
+      "rationale": "§2.2: an unregistered object type refuses the credential, never ignored",
+      "mutation": "Drop entries whose object type is not registered and decide on the rest.",
+      "input": {
+        "registry": [
+          "git"
+        ],
+        "entries": [
+          "git.wiki:read:org_8f3",
+          "git:read"
+        ],
+        "selected_organization": "org_8f3",
+        "request": {
+          "service": "git",
+          "object_type": "repo",
+          "action": "read",
+          "resources": [
+            "org_8f3/col_1"
+          ]
+        }
+      },
+      "expected": {
+        "decision": "refused",
+        "reason": "unregistered_object_type"
+      }
+    },
+    {
+      "id": "coverage-038",
+      "section": "2.2",
+      "rationale": "§2.2: an unknown member refuses the credential, because it may be a restriction",
+      "mutation": "Ignore members the verifier does not know.",
+      "input": {
+        "registry": [
+          "git"
+        ],
+        "entries": [
+          {
+            "type": "https://metacraft-labs.com/authz/git",
+            "actions": [
+              "read"
+            ],
+            "mode": "hold"
+          }
+        ],
+        "selected_organization": "org_8f3",
+        "request": {
+          "service": "git",
+          "object_type": "repo",
+          "action": "read",
+          "resources": [
+            "org_8f3/col_1"
+          ]
+        }
+      },
+      "expected": {
+        "decision": "refused",
+        "reason": "unknown_member"
+      }
+    },
+    {
+      "id": "coverage-039",
+      "section": "2.2",
+      "rationale": "§2.2: a canonical object storing write is malformed and refuses the credential",
+      "mutation": "Expand a stored write like the input alias instead of refusing it.",
+      "input": {
+        "registry": [
+          "git"
+        ],
+        "entries": [
+          {
+            "type": "https://metacraft-labs.com/authz/git",
+            "actions": [
+              "write"
+            ]
+          }
+        ],
+        "selected_organization": "org_8f3",
+        "request": {
+          "service": "git",
+          "object_type": null,
+          "action": "write",
+          "resources": null
+        }
+      },
+      "expected": {
+        "decision": "refused",
+        "reason": "malformed_entry"
+      }
+    },
+    {
+      "id": "coverage-040",
+      "section": "2.1",
+      "rationale": "§2.1: a malformed compact string refuses the credential; it is never read as a coarser entry",
+      "mutation": "Drop an unparsable filter and keep the entry.",
+      "input": {
+        "registry": [
+          "git"
+        ],
+        "entries": [
+          "git.repo:read:org_8f3/col_1[Environment=x]"
+        ],
+        "selected_organization": "org_8f3",
+        "request": {
+          "service": "git",
+          "object_type": "repo",
+          "action": "read",
+          "resources": [
+            "org_8f3/col_1"
+          ]
+        }
+      },
+      "expected": {
+        "decision": "refused",
+        "reason": "malformed_entry"
+      }
+    },
+    {
+      "id": "coverage-041",
+      "section": "3.2",
+      "rationale": "§3.2 rule 3: an action the entry does not hold is not covered even on a coarse entry of the service",
+      "mutation": "Let a coarse entry cover every action of its service.",
+      "input": {
+        "registry": [
+          "git"
+        ],
+        "entries": [
+          "git:read"
+        ],
+        "selected_organization": "org_8f3",
+        "request": {
+          "service": "git",
+          "object_type": "repo",
+          "action": "delete",
+          "resources": [
+            "org_8f3/col_1"
+          ]
+        }
+      },
+      "expected": {
+        "decision": "insufficient_scope",
+        "required_scope": "git.repo:delete:org_8f3/col_1"
+      }
+    },
+    {
+      "id": "coverage-042",
+      "section": "3.2",
+      "rationale": "§3.2 rule 2: object types are compared by dotted parts, so repo is not a prefix of repo_mirror",
+      "mutation": "Compare object types as strings, so repo covers repo_mirror.",
+      "input": {
+        "registry": [
+          "git"
+        ],
+        "entries": [
+          "git.repo:read:org_8f3"
+        ],
+        "selected_organization": "org_8f3",
+        "request": {
+          "service": "git",
+          "object_type": "repo_mirror",
+          "action": "read",
+          "resources": [
+            "org_8f3/mir_1"
+          ]
+        }
+      },
+      "expected": {
+        "decision": "insufficient_scope",
+        "required_scope": "git.repo_mirror:read:org_8f3/mir_1"
+      }
+    }
+  ]
+}

@@ -1,0 +1,43 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Runner report",
+  "description": "What a port's corpus runner writes (docs/runner-contract.md §6).",
+  "type": "object",
+  "required": ["corpus_version", "port", "results", "suites"],
+  "additionalProperties": false,
+  "properties": {
+    "corpus_version": {
+      "type": "string",
+      "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$"
+    },
+    "port": {
+      "type": "object",
+      "required": ["name", "version"],
+      "additionalProperties": false,
+      "properties": {
+        "name": { "type": "string", "minLength": 1 },
+        "version": { "type": "string", "minLength": 1 }
+      }
+    },
+    "results": {
+      "description": "Vector identifier to its result. There is no 'skipped'.",
+      "type": "object",
+      "minProperties": 1,
+      "propertyNames": { "pattern": "^[a-z]+-[0-9]{3}$" },
+      "additionalProperties": { "enum": ["pass", "fail"] }
+    },
+    "suites": {
+      "type": "object",
+      "minProperties": 1,
+      "additionalProperties": {
+        "type": "object",
+        "required": ["pass", "fail"],
+        "additionalProperties": false,
+        "properties": {
+          "pass": { "type": "integer", "minimum": 0 },
+          "fail": { "type": "integer", "minimum": 0 }
+        }
+      }
+    }
+  }
+}

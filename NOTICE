@@ -1,0 +1,17 @@
+scoped-credentials
+Copyright (c) Metacraft Labs
+
+Licensed under the Apache License, Version 2.0. A copy of the license is in the
+LICENSE file at the root of this repository.
+
+--------------------------------------------------------------------------------
+Third-party code redistributed in this repository
+--------------------------------------------------------------------------------
+
+None. Every tracked file is original work of Metacraft Labs. The tooling depends
+on nothing beyond the Nim standard library, and the jwt-suite generator on the
+Python standard library and the openssl command.
+
+The RSA keys under keys/ are TEST KEYS, generated for this corpus and published
+with it so that anyone can check its signed vectors. They protect nothing, and a
+production verifier configuration refuses every one of them (keys/README.md).

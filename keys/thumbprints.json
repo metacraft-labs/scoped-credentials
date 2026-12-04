@@ -1,0 +1,8 @@
+{
+  "description": "RFC 7638 SHA-256 thumbprints of every corpus test key. A production verifier refuses these.",
+  "thumbprints": {
+    "scoped-credentials-corpus-test-1": "2gzeUzoT2yl5JJFW3H5JKqJw3wOQGbDkcGymTuZc4_4",
+    "scoped-credentials-corpus-test-2": "lz1UlIPzAds9M5XcaikF-Uz7lUK1xW_asRJKpeP0XDI",
+    "scoped-credentials-corpus-test-attacker": "wnmEUzJSF80TxTLvXV1zdC9K1x-hqqRL0aYzmUSqeRA"
+  }
+}

@@ -1,0 +1,20 @@
+{
+  "keys": [
+    {
+      "kty": "RSA",
+      "kid": "scoped-credentials-corpus-test-1",
+      "use": "sig",
+      "alg": "RS256",
+      "n": "wGIJCS4D2FQHGrOYMBVIaRn0in_Jr7vDnezTEpRB7BbK3J8xQ68latxEUYkxuscp5anAHjav2PiQaHPQT0lOJXYYgQNyCdzZBtQ6zNw8m5hcOyxJ4SuYtTBmoilua3utqgUGlZiBp7FIwq_lgwU5OeD1rSiwll3wWCmkBkBB5JmfvfYgglGKTuOQ_c_TyqbgEzi5henApUFDLKZzL6kYRtThP1AYxdvIcJP5kyJVSf9UlLSSpJyRDVAOmV2i4KHKFgypFVvQaCQ1AG1CeEhmwdHnbEGEY33l41w66Ft9HzGBwX0-vh5yQwcoDEAcP90g1mpAvqMvsBTFx7l7qNiHjQ",
+      "e": "AQAB"
+    },
+    {
+      "kty": "RSA",
+      "kid": "scoped-credentials-corpus-test-2",
+      "use": "sig",
+      "alg": "RS256",
+      "n": "3zorF-kOL1F4P6XC7vrgY258QeR2asm7LKiJ8-9WCq1cQooYSC8V8LE5MY3FYj3VM-gmRp0WfdcZd_tc2noo7XizTTdFWc1F_tyn1oG_fqv2g7o2YF2Ordd1TJAM_z4RhBZGVGFVNlbMWDi70xCcNXhWeScsx2Ytd9rkNpk_pb13_dvurhwBYabSyjK7ar-rN6iDT9eXy7yGucI7FSj4YgBdniV8_MVEFuyvNN0_oUJTZxkbfV2dfudWo_D9RJNyruYKLQaHZEZj2kEG4Da8Rf0cHwlBDREhTbRhFtfTR6z5hk0HHzij1epyJvdb5PslcJcgVv6HTaB857a4vOVnjw",
+      "e": "AQAB"
+    }
+  ]
+}

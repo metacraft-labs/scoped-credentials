@@ -1,0 +1,893 @@
+{
+  "suite": "registry",
+  "vectors": [
+    {
+      "id": "registry-001",
+      "section": "2.8",
+      "rationale": "§2.8: the git fixture states every member a registry entry needs",
+      "mutation": "Require every object type to declare filters.",
+      "input": {
+        "entry": {
+          "service": "git",
+          "tenant_kind": "organization",
+          "audiences": [
+            "https://api.example.test/git"
+          ],
+          "locations": [
+            "https://api.example.test/git/"
+          ],
+          "authorization_details_types_supported": [
+            "https://metacraft-labs.com/authz/git"
+          ],
+          "object_types": {
+            "repo": {
+              "segments": [
+                "repository"
+              ],
+              "actions": [
+                "admin",
+                "create",
+                "delete",
+                "read",
+                "update"
+              ],
+              "limits": [
+                "max_requests"
+              ]
+            },
+            "issue": {
+              "segments": [
+                "repository",
+                "issue"
+              ],
+              "actions": [
+                "create",
+                "delete",
+                "read",
+                "update"
+              ]
+            },
+            "repo_mirror": {
+              "segments": [
+                "mirror"
+              ],
+              "actions": [
+                "create",
+                "delete",
+                "read",
+                "update"
+              ]
+            }
+          }
+        }
+      },
+      "expected": {
+        "valid": true
+      }
+    },
+    {
+      "id": "registry-002",
+      "section": "2.8",
+      "rationale": "§2.8: the billing fixture states every member a registry entry needs",
+      "mutation": "Require at least one segment per object type.",
+      "input": {
+        "entry": {
+          "service": "billing",
+          "tenant_kind": "billing-customer",
+          "audiences": [
+            "https://api.example.test/billing"
+          ],
+          "locations": [
+            "https://api.example.test/billing/"
+          ],
+          "authorization_details_types_supported": [
+            "https://metacraft-labs.com/authz/billing"
+          ],
+          "object_types": {
+            "subscription": {
+              "segments": [],
+              "actions": [
+                "admin",
+                "pay",
+                "read",
+                "update"
+              ],
+              "limits": [
+                "expires",
+                "max_amount",
+                "max_requests"
+              ]
+            }
+          }
+        }
+      },
+      "expected": {
+        "valid": true
+      }
+    },
+    {
+      "id": "registry-003",
+      "section": "2.8",
+      "rationale": "§2.8: the codetracer fixture states every member a registry entry needs",
+      "mutation": "Refuse an object type that declares both filters and limits.",
+      "input": {
+        "entry": {
+          "service": "codetracer",
+          "tenant_kind": "organization",
+          "audiences": [
+            "https://api.example.test/codetracer"
+          ],
+          "locations": [
+            "https://api.example.test/codetracer/"
+          ],
+          "authorization_details_types_supported": [
+            "https://metacraft-labs.com/authz/codetracer"
+          ],
+          "object_types": {
+            "trace": {
+              "segments": [
+                "trace"
+              ],
+              "actions": [
+                "create",
+                "delete",
+                "publish",
+                "read",
+                "update"
+              ],
+              "filters": {
+                "environment": [
+                  "development",
+                  "production",
+                  "staging"
+                ],
+                "region": [
+                  "eu",
+                  "us"
+                ]
+              },
+              "limits": [
+                "max_requests"
+              ]
+            }
+          }
+        }
+      },
+      "expected": {
+        "valid": true
+      }
+    },
+    {
+      "id": "registry-004",
+      "section": "2.8",
+      "rationale": "§2.8: the isonim fixture states every member a registry entry needs",
+      "mutation": "Refuse dotted object type names.",
+      "input": {
+        "entry": {
+          "service": "isonim",
+          "tenant_kind": "isonim-organization",
+          "audiences": [
+            "https://api.example.test/isonim"
+          ],
+          "locations": [
+            "https://api.example.test/isonim/"
+          ],
+          "authorization_details_types_supported": [
+            "https://metacraft-labs.com/authz/isonim"
+          ],
+          "object_types": {
+            "app": {
+              "segments": [
+                "app"
+              ],
+              "actions": [
+                "admin",
+                "create",
+                "delete",
+                "publish",
+                "read",
+                "update"
+              ]
+            },
+            "app.secret": {
+              "segments": [
+                "app",
+                "secret"
+              ],
+              "actions": [
+                "create",
+                "delete",
+                "read",
+                "update"
+              ]
+            }
+          }
+        }
+      },
+      "expected": {
+        "valid": true
+      }
+    },
+    {
+      "id": "registry-005",
+      "section": "2.8",
+      "rationale": "§2.8: tenant_kind is required; an entry without it is refused, never read as the default",
+      "mutation": "Read a missing tenant_kind as organization.",
+      "input": {
+        "entry": {
+          "service": "git",
+          "audiences": [
+            "https://api.example.test/git"
+          ],
+          "locations": [
+            "https://api.example.test/git/"
+          ],
+          "authorization_details_types_supported": [
+            "https://metacraft-labs.com/authz/git"
+          ],
+          "object_types": {
+            "repo": {
+              "segments": [
+                "repository"
+              ],
+              "actions": [
+                "admin",
+                "create",
+                "delete",
+                "read",
+                "update"
+              ],
+              "limits": [
+                "max_requests"
+              ]
+            },
+            "issue": {
+              "segments": [
+                "repository",
+                "issue"
+              ],
+              "actions": [
+                "create",
+                "delete",
+                "read",
+                "update"
+              ]
+            }
+          }
+        }
+      },
+      "expected": {
+        "valid": false,
+        "refused_by": "schema"
+      }
+    },
+    {
+      "id": "registry-006",
+      "section": "2.8",
+      "rationale": "§2.8: tenant_kind 'organization', stated explicitly, validates",
+      "mutation": "Refuse a tenant_kind equal to the default, as if the default had to be left out.",
+      "input": {
+        "entry": {
+          "service": "billing",
+          "tenant_kind": "organization",
+          "audiences": [
+            "https://api.example.test/billing"
+          ],
+          "locations": [
+            "https://api.example.test/billing/"
+          ],
+          "authorization_details_types_supported": [
+            "https://metacraft-labs.com/authz/billing"
+          ],
+          "object_types": {
+            "subscription": {
+              "segments": [],
+              "actions": [
+                "admin",
+                "pay",
+                "read",
+                "update"
+              ],
+              "limits": [
+                "expires",
+                "max_amount",
+                "max_requests"
+              ]
+            }
+          }
+        }
+      },
+      "expected": {
+        "valid": true
+      }
+    },
+    {
+      "id": "registry-007",
+      "section": "2.8",
+      "rationale": "§2.8: an empty tenant_kind names nothing and is refused",
+      "mutation": "Accept an empty tenant_kind.",
+      "input": {
+        "entry": {
+          "service": "git",
+          "tenant_kind": "",
+          "audiences": [
+            "https://api.example.test/git"
+          ],
+          "locations": [
+            "https://api.example.test/git/"
+          ],
+          "authorization_details_types_supported": [
+            "https://metacraft-labs.com/authz/git"
+          ],
+          "object_types": {
+            "repo": {
+              "segments": [
+                "repository"
+              ],
+              "actions": [
+                "admin",
+                "create",
+                "delete",
+                "read",
+                "update"
+              ],
+              "limits": [
+                "max_requests"
+              ]
+            },
+            "issue": {
+              "segments": [
+                "repository",
+                "issue"
+              ],
+              "actions": [
+                "create",
+                "delete",
+                "read",
+                "update"
+              ]
+            }
+          }
+        }
+      },
+      "expected": {
+        "valid": false,
+        "refused_by": "schema"
+      }
+    },
+    {
+      "id": "registry-008",
+      "section": "2.8",
+      "rationale": "§2.8: a tenant kind is a lower-case hyphenated name",
+      "mutation": "Accept upper case in tenant_kind.",
+      "input": {
+        "entry": {
+          "service": "git",
+          "tenant_kind": "Organization",
+          "audiences": [
+            "https://api.example.test/git"
+          ],
+          "locations": [
+            "https://api.example.test/git/"
+          ],
+          "authorization_details_types_supported": [
+            "https://metacraft-labs.com/authz/git"
+          ],
+          "object_types": {
+            "repo": {
+              "segments": [
+                "repository"
+              ],
+              "actions": [
+                "admin",
+                "create",
+                "delete",
+                "read",
+                "update"
+              ],
+              "limits": [
+                "max_requests"
+              ]
+            },
+            "issue": {
+              "segments": [
+                "repository",
+                "issue"
+              ],
+              "actions": [
+                "create",
+                "delete",
+                "read",
+                "update"
+              ]
+            }
+          }
+        }
+      },
+      "expected": {
+        "valid": false,
+        "refused_by": "schema"
+      }
+    },
+    {
+      "id": "registry-009",
+      "section": "2.8",
+      "rationale": "§2.8 and §2.2: an unknown member is refused",
+      "mutation": "Ignore members the registry schema does not define.",
+      "input": {
+        "entry": {
+          "service": "git",
+          "tenant_kind": "organization",
+          "audiences": [
+            "https://api.example.test/git"
+          ],
+          "locations": [
+            "https://api.example.test/git/"
+          ],
+          "authorization_details_types_supported": [
+            "https://metacraft-labs.com/authz/git"
+          ],
+          "object_types": {
+            "repo": {
+              "segments": [
+                "repository"
+              ],
+              "actions": [
+                "admin",
+                "create",
+                "delete",
+                "read",
+                "update"
+              ],
+              "limits": [
+                "max_requests"
+              ]
+            },
+            "issue": {
+              "segments": [
+                "repository",
+                "issue"
+              ],
+              "actions": [
+                "create",
+                "delete",
+                "read",
+                "update"
+              ]
+            }
+          },
+          "default_tenant_kind": "organization"
+        }
+      },
+      "expected": {
+        "valid": false,
+        "refused_by": "schema"
+      }
+    },
+    {
+      "id": "registry-010",
+      "section": "2.8",
+      "rationale": "§2.8: an object type's actions never include the write alias",
+      "mutation": "Accept write among an object type's actions.",
+      "input": {
+        "entry": {
+          "service": "git",
+          "tenant_kind": "organization",
+          "audiences": [
+            "https://api.example.test/git"
+          ],
+          "locations": [
+            "https://api.example.test/git/"
+          ],
+          "authorization_details_types_supported": [
+            "https://metacraft-labs.com/authz/git"
+          ],
+          "object_types": {
+            "repo": {
+              "segments": [
+                "repository"
+              ],
+              "actions": [
+                "read",
+                "write"
+              ],
+              "limits": [
+                "max_requests"
+              ]
+            },
+            "issue": {
+              "segments": [
+                "repository",
+                "issue"
+              ],
+              "actions": [
+                "create",
+                "delete",
+                "read",
+                "update"
+              ]
+            }
+          }
+        }
+      },
+      "expected": {
+        "valid": false,
+        "refused_by": "schema"
+      }
+    },
+    {
+      "id": "registry-011",
+      "section": "2.8",
+      "rationale": "§2.8 and §2.3: an action outside the eight is refused",
+      "mutation": "Accept any lower-case word as an action.",
+      "input": {
+        "entry": {
+          "service": "git",
+          "tenant_kind": "organization",
+          "audiences": [
+            "https://api.example.test/git"
+          ],
+          "locations": [
+            "https://api.example.test/git/"
+          ],
+          "authorization_details_types_supported": [
+            "https://metacraft-labs.com/authz/git"
+          ],
+          "object_types": {
+            "repo": {
+              "segments": [
+                "repository"
+              ],
+              "actions": [
+                "read",
+                "approve"
+              ],
+              "limits": [
+                "max_requests"
+              ]
+            },
+            "issue": {
+              "segments": [
+                "repository",
+                "issue"
+              ],
+              "actions": [
+                "create",
+                "delete",
+                "read",
+                "update"
+              ]
+            }
+          }
+        }
+      },
+      "expected": {
+        "valid": false,
+        "refused_by": "schema"
+      }
+    },
+    {
+      "id": "registry-012",
+      "section": "2.8",
+      "rationale": "§2.8 and §2.7: a limit outside the three is refused",
+      "mutation": "Accept any limit name.",
+      "input": {
+        "entry": {
+          "service": "git",
+          "tenant_kind": "organization",
+          "audiences": [
+            "https://api.example.test/git"
+          ],
+          "locations": [
+            "https://api.example.test/git/"
+          ],
+          "authorization_details_types_supported": [
+            "https://metacraft-labs.com/authz/git"
+          ],
+          "object_types": {
+            "repo": {
+              "segments": [
+                "repository"
+              ],
+              "actions": [
+                "admin",
+                "create",
+                "delete",
+                "read",
+                "update"
+              ],
+              "limits": [
+                "max_calls"
+              ]
+            },
+            "issue": {
+              "segments": [
+                "repository",
+                "issue"
+              ],
+              "actions": [
+                "create",
+                "delete",
+                "read",
+                "update"
+              ]
+            }
+          }
+        }
+      },
+      "expected": {
+        "valid": false,
+        "refused_by": "schema"
+      }
+    },
+    {
+      "id": "registry-013",
+      "section": "2.8",
+      "rationale": "§2.8 and §2.6: a filter attribute declares at least one value",
+      "mutation": "Accept a filter attribute with no values.",
+      "input": {
+        "entry": {
+          "service": "codetracer",
+          "tenant_kind": "organization",
+          "audiences": [
+            "https://api.example.test/codetracer"
+          ],
+          "locations": [
+            "https://api.example.test/codetracer/"
+          ],
+          "authorization_details_types_supported": [
+            "https://metacraft-labs.com/authz/codetracer"
+          ],
+          "object_types": {
+            "trace": {
+              "segments": [
+                "trace"
+              ],
+              "actions": [
+                "create",
+                "delete",
+                "publish",
+                "read",
+                "update"
+              ],
+              "filters": {
+                "environment": []
+              },
+              "limits": [
+                "max_requests"
+              ]
+            }
+          }
+        }
+      },
+      "expected": {
+        "valid": false,
+        "refused_by": "schema"
+      }
+    },
+    {
+      "id": "registry-014",
+      "section": "2.8",
+      "rationale": "§2.8: an object type name is a lower-case dotted name",
+      "mutation": "Accept upper case in object type names.",
+      "input": {
+        "entry": {
+          "service": "git",
+          "tenant_kind": "organization",
+          "audiences": [
+            "https://api.example.test/git"
+          ],
+          "locations": [
+            "https://api.example.test/git/"
+          ],
+          "authorization_details_types_supported": [
+            "https://metacraft-labs.com/authz/git"
+          ],
+          "object_types": {
+            "Repo": {
+              "segments": [
+                "repository"
+              ],
+              "actions": [
+                "admin",
+                "create",
+                "delete",
+                "read",
+                "update"
+              ],
+              "limits": [
+                "max_requests"
+              ]
+            }
+          }
+        }
+      },
+      "expected": {
+        "valid": false,
+        "refused_by": "schema"
+      }
+    },
+    {
+      "id": "registry-015",
+      "section": "2.8",
+      "rationale": "§2.8: a service declares at least one object type",
+      "mutation": "Accept a registry entry with no object types.",
+      "input": {
+        "entry": {
+          "service": "git",
+          "tenant_kind": "organization",
+          "audiences": [
+            "https://api.example.test/git"
+          ],
+          "locations": [
+            "https://api.example.test/git/"
+          ],
+          "authorization_details_types_supported": [
+            "https://metacraft-labs.com/authz/git"
+          ],
+          "object_types": {}
+        }
+      },
+      "expected": {
+        "valid": false,
+        "refused_by": "schema"
+      }
+    },
+    {
+      "id": "registry-016",
+      "section": "2.8",
+      "rationale": "§2.8: the registry entry carries authorization_details_types_supported",
+      "mutation": "Treat authorization_details_types_supported as optional.",
+      "input": {
+        "entry": {
+          "service": "git",
+          "tenant_kind": "organization",
+          "audiences": [
+            "https://api.example.test/git"
+          ],
+          "locations": [
+            "https://api.example.test/git/"
+          ],
+          "object_types": {
+            "repo": {
+              "segments": [
+                "repository"
+              ],
+              "actions": [
+                "admin",
+                "create",
+                "delete",
+                "read",
+                "update"
+              ],
+              "limits": [
+                "max_requests"
+              ]
+            },
+            "issue": {
+              "segments": [
+                "repository",
+                "issue"
+              ],
+              "actions": [
+                "create",
+                "delete",
+                "read",
+                "update"
+              ]
+            }
+          }
+        }
+      },
+      "expected": {
+        "valid": false,
+        "refused_by": "schema"
+      }
+    },
+    {
+      "id": "registry-017",
+      "section": "2.8",
+      "rationale": "§2.8: the types supported list must include the service's own type",
+      "mutation": "Check only that authorization_details_types_supported is non-empty, not that it names the service's own type.",
+      "input": {
+        "entry": {
+          "service": "git",
+          "tenant_kind": "organization",
+          "audiences": [
+            "https://api.example.test/git"
+          ],
+          "locations": [
+            "https://api.example.test/git/"
+          ],
+          "authorization_details_types_supported": [
+            "https://metacraft-labs.com/authz/billing"
+          ],
+          "object_types": {
+            "repo": {
+              "segments": [
+                "repository"
+              ],
+              "actions": [
+                "admin",
+                "create",
+                "delete",
+                "read",
+                "update"
+              ],
+              "limits": [
+                "max_requests"
+              ]
+            },
+            "issue": {
+              "segments": [
+                "repository",
+                "issue"
+              ],
+              "actions": [
+                "create",
+                "delete",
+                "read",
+                "update"
+              ]
+            }
+          }
+        }
+      },
+      "expected": {
+        "valid": false,
+        "refused_by": "checker"
+      }
+    },
+    {
+      "id": "registry-018",
+      "section": "2.8",
+      "rationale": "§2.8: each object type states the segments of its resources",
+      "mutation": "Default a missing segments member to none.",
+      "input": {
+        "entry": {
+          "service": "git",
+          "tenant_kind": "organization",
+          "audiences": [
+            "https://api.example.test/git"
+          ],
+          "locations": [
+            "https://api.example.test/git/"
+          ],
+          "authorization_details_types_supported": [
+            "https://metacraft-labs.com/authz/git"
+          ],
+          "object_types": {
+            "repo": {
+              "actions": [
+                "admin",
+                "create",
+                "delete",
+                "read",
+                "update"
+              ],
+              "limits": [
+                "max_requests"
+              ]
+            },
+            "issue": {
+              "segments": [
+                "repository",
+                "issue"
+              ],
+              "actions": [
+                "create",
+                "delete",
+                "read",
+                "update"
+              ]
+            }
+          }
+        }
+      },
+      "expected": {
+        "valid": false,
+        "refused_by": "schema"
+      }
+    }
+  ]
+}
