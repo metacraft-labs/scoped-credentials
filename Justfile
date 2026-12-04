@@ -2,7 +2,7 @@
 #
 # Every recipe runs inside the dev shell (`nix develop`, or direnv with the
 # committed `.envrc`), which provides nim, nph, python3, ruff, openssl,
-# shellcheck and nixfmt.
+# shellcheck, nixfmt and the .NET 9 SDK.
 
 set shell := ["bash", "-euo", "pipefail", "-c"]
 
@@ -83,13 +83,67 @@ test-nim what="unit":
     fi
     echo "all Nim verifier checks passed ({{ what }})"
 
+# The .NET port (dotnet/). `just test-dotnet` builds it and runs its MSTest
+# suite: the unit tests, the ASP.NET Core handler and requirement on a real
+# Kestrel host, and the differential test against the Nim package, whose tool
+# (nim/tools/differential_decide.nim) it builds first. `just test-dotnet
+# corpus` runs the .NET corpus runner over every vector and then the release
+# check, a build of the configuration Mutants that re-applies the recorded
+# mutations of the coverage and narrowing suites and requires each to turn its
+# vector red. `just test-dotnet all` runs both, and the differential test's
+# own falsifying mutation in the Mutants build. NuGet packages restore in
+# locked mode: a restore that would change a packages.lock.json fails.
+test-dotnet what="unit":
+    #!/usr/bin/env bash
+    set -euo pipefail
+    case "{{ what }}" in unit|corpus|all) ;; *) echo "test-dotnet: unit, corpus or all" >&2; exit 2 ;; esac
+    mkdir -p build/bin
+    failed=()
+    bin=build/dotnet/bin
+    dotnet build dotnet/ScopedCredentials.slnx -c Debug --nologo -v quiet
+    if [ "{{ what }}" = unit ] || [ "{{ what }}" = all ]; then
+      echo "=== nim differential tool"
+      nim c --hints:off -d:ssl -o:build/bin/nim-differential-decide nim/tools/differential_decide.nim
+      echo "=== dotnet tests"
+      if ! "$bin/Metacraft.ScopedCredentials.Tests/debug/Metacraft.ScopedCredentials.Tests" --output Detailed; then
+        failed+=("tests")
+      fi
+    fi
+    if [ "{{ what }}" = corpus ] || [ "{{ what }}" = all ]; then
+      echo "=== dotnet corpus runner"
+      if ! "$bin/Metacraft.ScopedCredentials.CorpusRunner/debug/scoped-credentials-dotnet-corpus-runner" \
+        --report build/dotnet-corpus-report.json; then
+        failed+=("corpus")
+      fi
+    fi
+    if [ "{{ what }}" != unit ]; then
+      echo "=== dotnet release check: recorded mutations of coverage and narrowing"
+      dotnet build dotnet/ScopedCredentials.slnx -c Mutants --nologo -v quiet
+      if ! "$bin/Metacraft.ScopedCredentials.CorpusRunner/mutants/scoped-credentials-dotnet-corpus-runner" \
+        --mutants dotnet/tests/Metacraft.ScopedCredentials.CorpusRunner/mutants.json; then
+        failed+=("release-check")
+      fi
+    fi
+    if [ "{{ what }}" = all ]; then
+      echo "=== dotnet differential test's falsifying mutation"
+      if ! "$bin/Metacraft.ScopedCredentials.Tests/mutants/Metacraft.ScopedCredentials.Tests" --output Detailed \
+        --filter "FullyQualifiedName~DifferentialReportsTheTrailingStarMutation"; then
+        failed+=("differential-mutation")
+      fi
+    fi
+    if [ "${#failed[@]}" -gt 0 ]; then
+      echo "FAILED: ${failed[*]}" >&2
+      exit 1
+    fi
+    echo "all .NET port checks passed ({{ what }})"
+
 # All linters and checks.
-lint: lint-nim lint-python lint-shell lint-nix check-jwt-vectors check-public-boundary
+lint: lint-nim lint-python lint-shell lint-nix lint-dotnet check-jwt-vectors check-public-boundary
 
 # Formatting is nph's, and every module type-checks with no unused import.
 lint-nim:
     nph --check tools tests nim
-    for f in tools/check_registry_entry.nim tests/test_*.nim nim/src/scoped_credentials.nim nim/tools/corpus_runner.nim nim/tests/test_*.nim; do \
+    for f in tools/check_registry_entry.nim tests/test_*.nim nim/src/scoped_credentials.nim nim/tools/corpus_runner.nim nim/tools/differential_decide.nim nim/tests/test_*.nim; do \
       nim check --hints:off --warningAsError:UnusedImport:on "$f"; \
     done
     nim check --hints:off --warningAsError:UnusedImport:on -d:scopedCredentialsMutants nim/tools/corpus_runner.nim
@@ -103,6 +157,20 @@ lint-shell:
 
 lint-nix:
     nixfmt --check flake.nix
+
+# The .NET port: dotnet format's whitespace, style and analyzer rules, and a
+# build of both configurations in which every warning is an error.
+lint-dotnet:
+    dotnet format dotnet/ScopedCredentials.slnx --verify-no-changes
+    dotnet build dotnet/ScopedCredentials.slnx -c Debug --nologo -v quiet
+    dotnet build dotnet/ScopedCredentials.slnx -c Mutants --nologo -v quiet
+
+# Rewrite the .NET port's packages.lock.json files after changing
+# dotnet/Directory.Packages.props or a project's references.
+dotnet-lock:
+    dotnet restore dotnet/ScopedCredentials.slnx --force-evaluate -p:ScopedCredentialsUpdateLocks=true
+    # NuGet writes no final newline; the repository's hooks require one.
+    for f in dotnet/*/*/packages.lock.json; do [ -z "$(tail -c1 "$f")" ] || echo >> "$f"; done
 
 # The jwt suite and the key sets are exactly what the generator writes.
 check-jwt-vectors:
@@ -118,7 +186,7 @@ check-public-boundary:
     bash scripts/check_public_boundary.sh
 
 # Auto-format all source files.
-format: format-nim format-python format-nix
+format: format-nim format-python format-nix format-dotnet
 
 alias fmt := format
 
@@ -130,6 +198,9 @@ format-python:
 
 format-nix:
     nixfmt flake.nix
+
+format-dotnet:
+    dotnet format dotnet/ScopedCredentials.slnx
 
 # Set the corpus version: `just bump-version 0.2.0`. The manifest is the one
 # place it is stated; the flake reads it from there.

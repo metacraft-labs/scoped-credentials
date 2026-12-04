@@ -75,7 +75,7 @@
               enable = true;
               name = "just lint";
               entry = "just lint";
-              files = "\\.(nim|nims|nix|py|json|md|sh)$";
+              files = "\\.(nim|nims|nix|py|json|md|sh|cs|csproj|props|slnx)$";
               pass_filenames = false;
             };
           };
@@ -136,6 +136,10 @@
             # Not `inputsFrom = [ config.pre-commit.devShell ]`: that shell's
             # hook installs the git hooks without `ownRepoOnly`.
             shellHook = ownRepoOnly config.pre-commit.installationScript;
+            # The SDK's setup hook already turns telemetry and the first-run
+            # banner off. Executables built with an apphost (the MSTest
+            # runner, the corpus runner) find the runtime through DOTNET_ROOT.
+            DOTNET_ROOT = "${pkgs.dotnet-sdk_9}/share/dotnet";
             packages = [
               pkgs.just
               pkgs.nim2
@@ -146,6 +150,11 @@
               pkgs.shellcheck
               # The jwt-suite generator signs with the openssl command.
               pkgs.openssl
+              # The .NET port (dotnet/): the SDK of the .NET 9 line, pinned by
+              # this flake's nixpkgs. Its NuGet dependencies are pinned by
+              # dotnet/Directory.Packages.props and the packages.lock.json
+              # files.
+              pkgs.dotnet-sdk_9
               pkgs.git
               pkgs.coreutils
             ]

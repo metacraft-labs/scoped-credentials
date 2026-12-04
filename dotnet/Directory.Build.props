@@ -1,0 +1,61 @@
+<Project>
+  <!--
+    Shared by every project of the .NET port. The port is a library for
+    .NET 9 services (CodeTracer's backend among them), built warning-free:
+    every warning, the analyzers' and the code-style rules' included, is an
+    error, and every public member is documented.
+  -->
+  <PropertyGroup>
+    <TargetFramework>net9.0</TargetFramework>
+    <LangVersion>13</LangVersion>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
+    <AnalysisLevel>latest</AnalysisLevel>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <Deterministic>true</Deterministic>
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <Authors>Metacraft Labs</Authors>
+    <Company>Metacraft Labs</Company>
+    <PackageLicenseExpression>Apache-2.0</PackageLicenseExpression>
+    <PackageProjectUrl>https://github.com/metacraft-labs/scoped-credentials</PackageProjectUrl>
+    <RepositoryUrl>https://github.com/metacraft-labs/scoped-credentials</RepositoryUrl>
+    <!-- The port's version, and the corpus version its release passes. -->
+    <Version>0.1.0</Version>
+    <ScopedCredentialsCorpusVersion>0.2.0</ScopedCredentialsCorpusVersion>
+  </PropertyGroup>
+
+  <!--
+    Build outputs go under the repository's build/ (ignored), never beside
+    the sources.
+  -->
+  <PropertyGroup>
+    <UseArtifactsOutput>true</UseArtifactsOutput>
+    <ArtifactsPath>$(MSBuildThisFileDirectory)../build/dotnet</ArtifactsPath>
+  </PropertyGroup>
+
+  <!--
+    NuGet dependencies are pinned twice: by version in
+    Directory.Packages.props, and by content hash in each project's
+    packages.lock.json. A restore that would change a lock file fails;
+    `just dotnet-lock` is the one way to rewrite them.
+  -->
+  <PropertyGroup>
+    <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
+    <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
+    <RestoreLockedMode Condition="'$(ScopedCredentialsUpdateLocks)' != 'true'">true</RestoreLockedMode>
+  </PropertyGroup>
+
+  <!--
+    The release check's build (`just test-dotnet corpus`): the configuration
+    Mutants defines SCOPED_CREDENTIALS_MUTANTS, which compiles the recorded
+    mutations of the corpus's coverage and narrowing vectors into the library
+    (see src/Metacraft.ScopedCredentials/Mutants.cs). No other configuration
+    contains them.
+  -->
+  <PropertyGroup Condition="'$(Configuration)' == 'Mutants'">
+    <DefineConstants>$(DefineConstants);SCOPED_CREDENTIALS_MUTANTS</DefineConstants>
+    <Optimize>true</Optimize>
+  </PropertyGroup>
+</Project>

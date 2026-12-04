@@ -19,10 +19,13 @@
    result a major one.
 6. Run `just test` and `just lint`.
 
-A `coverage` or `narrowing` vector also needs its mutation in the Nim
-verifier before `just test-nim corpus` passes: a `mutant("<vector id>")`
-branch at the place the mutation changes, and a row in
-`nim/tools/mutants.json` with the vector's `mutation` text. The release check
+A `coverage` or `narrowing` vector also needs its mutation in both
+verifiers: in the Nim verifier a `mutant("<vector id>")` branch at the place
+the mutation changes and a row in `nim/tools/mutants.json`, and in the .NET
+port a `Mutants.On("<vector id>")` branch and a row in
+`dotnet/tests/Metacraft.ScopedCredentials.CorpusRunner/mutants.json`, each
+row with the vector's `mutation` text. `just test-nim corpus` and
+`just test-dotnet corpus` each fail until their port has it. The release check
 applies each mutant and requires its vector to fail, so a recorded mutation
 that cannot fail its vector is found when the vector is added, not when a port
 is released.

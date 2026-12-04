@@ -70,6 +70,21 @@ just test-nim corpus   # every vector, then the mutation release check
 just test-nim          # the package's own tests
 ```
 
+## The .NET port
+
+`dotnet/` holds `Metacraft.ScopedCredentials`, the same verifier for .NET 9,
+ported rather than bound, and `Metacraft.ScopedCredentials.AspNetCore`, an
+authentication handler for the bearer token and an authorization requirement
+that takes a route template and answers an uncovered request with the `403`
+refusal. Its corpus runner passes every vector, and a differential test feeds
+generated requests to both ports and requires identical answers. See
+[dotnet/README.md](./dotnet/README.md).
+
+```sh
+just test-dotnet corpus   # every vector, then the mutation release check
+just test-dotnet          # MSTest: unit tests, a real Kestrel host, the differential test
+```
+
 ## Contributing
 
 See [docs/contributors/](./docs/contributors/README.md) for how vectors are
