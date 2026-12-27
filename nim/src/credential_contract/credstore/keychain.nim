@@ -7,10 +7,10 @@
 ## another process of the same user can read through `ps`. `SecItemAdd` is a
 ## library call and has no such exposure.
 ##
-## WHAT HAS AND HAS NOT BEEN DONE TO IT. No macOS host was available, so
-## nothing in this file has been EXECUTED. It is type-checked for the macOS
-## target (`nim check --os:macosx`), which checks the declarations, the
-## constant names and the call shapes, and is strictly less than running it.
+## WHAT HAS AND HAS NOT BEEN DONE TO IT. It compiles and links on macOS
+## against Security and CoreFoundation; nothing in this file has been EXECUTED.
+## `nim check --os:macosx` on another host checks less: it does not see a name
+## that the C compiler finds undeclared.
 ##
 ## An item is a generic password identified by (service, account). A consumer
 ## that must keep the exact items an earlier release of it wrote builds the
@@ -47,21 +47,24 @@ const
 # what `CFDictionaryCreateMutable` takes.  Passing nil there produces a
 # dictionary that neither retains nor releases its members, which is a
 # use-after-free waiting for the first `CFRelease`.
+#
+# No `nodecl` on any of them: no C header is included here, so Nim's own `extern`
+# is the only declaration the C compiler sees.
 var
-  kCFTypeDictionaryKeyCallBacks {.importc, nodecl.}: byte
-  kCFTypeDictionaryValueCallBacks {.importc, nodecl.}: byte
+  kCFTypeDictionaryKeyCallBacks {.importc.}: byte
+  kCFTypeDictionaryValueCallBacks {.importc.}: byte
 
-  kSecClass {.importc, nodecl.}: CFStringRef
-  kSecClassGenericPassword {.importc, nodecl.}: CFStringRef
-  kSecAttrService {.importc, nodecl.}: CFStringRef
-  kSecAttrAccount {.importc, nodecl.}: CFStringRef
-  kSecAttrAccessible {.importc, nodecl.}: CFStringRef
-  kSecAttrAccessibleWhenUnlocked {.importc, nodecl.}: CFStringRef
-  kSecValueData {.importc, nodecl.}: CFStringRef
-  kSecReturnData {.importc, nodecl.}: CFStringRef
-  kSecMatchLimit {.importc, nodecl.}: CFStringRef
-  kSecMatchLimitOne {.importc, nodecl.}: CFStringRef
-  kCFBooleanTrue {.importc, nodecl.}: CFTypeRef
+  kSecClass {.importc.}: CFStringRef
+  kSecClassGenericPassword {.importc.}: CFStringRef
+  kSecAttrService {.importc.}: CFStringRef
+  kSecAttrAccount {.importc.}: CFStringRef
+  kSecAttrAccessible {.importc.}: CFStringRef
+  kSecAttrAccessibleWhenUnlocked {.importc.}: CFStringRef
+  kSecValueData {.importc.}: CFStringRef
+  kSecReturnData {.importc.}: CFStringRef
+  kSecMatchLimit {.importc.}: CFStringRef
+  kSecMatchLimitOne {.importc.}: CFStringRef
+  kCFBooleanTrue {.importc.}: CFTypeRef
 
 proc CFStringCreateWithBytes(
   alloc: CFAllocatorRef,
