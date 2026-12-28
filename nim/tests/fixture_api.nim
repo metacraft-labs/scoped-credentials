@@ -32,6 +32,7 @@ type
     ready: Atomic[bool]
     stop: Atomic[bool]
     generation: Atomic[int] ## n of the current refresh token `rt-<n>`.
+    userPart: Atomic[bool] ## Discovery names an address with a password.
     failNext: Atomic[int] ## The status of the next refresh; -1 cuts it off.
     tokenPort: Atomic[int] ## The port of the published token endpoint; 0: this one.
     refreshDelayMs: int
@@ -127,6 +128,12 @@ proc handle(st: ptr ApiState, client: Socket) =
     )
   elif meth == "GET" and path == "/.well-known/openid-configuration":
     st.record("discovery")
+    if st.userPart.load:
+      client.respond(
+        "200 OK", "application/json",
+        """{"token_endpoint":"http://user:hidden-part@127.0.0.1:1/token"}""",
+      )
+      return
     let tokenBase =
       if st.tokenPort.load > 0:
         "http://127.0.0.1:" & $st.tokenPort.load
@@ -244,6 +251,10 @@ proc failNextRefresh*(a: FixtureApi, status: int) =
 proc publishTokenPort*(a: FixtureApi, port: int) =
   ## Publishes a token endpoint on another port; 0 publishes this server's.
   a.state.tokenPort.store(port)
+
+proc publishUserPart*(a: FixtureApi, on: bool) =
+  ## Publishes a token endpoint with a user name and password in it.
+  a.state.userPart.store(on)
 
 proc log*(a: FixtureApi): seq[string] =
   ## Every request recorded so far, in order.

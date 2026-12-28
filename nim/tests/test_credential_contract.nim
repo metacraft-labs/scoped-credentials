@@ -605,6 +605,17 @@ suite "a stored credential is renewed under an exclusive lock":
     check api.log.len == 0
     check not dirExists("state")
 
+  test "an identity provider's address with a user part is refused, the pair kept":
+    storeRecord("at-0", "rt-0", now() - 10)
+    api.publishUserPart(true)
+    let r = invoke(mclBin, @["probe", "--json"], storeEnv)
+    api.publishUserPart(false)
+    check r.code == 10
+    check "token_endpoint" in r.stdout
+    check "hidden-part" notin r.stdout & r.stderr
+    check api.log == @["discovery"]
+    check storedRecord()["refresh_token"].getStr == "rt-0"
+
   test "a token endpoint no connection is made to keeps the pair":
     storeRecord("at-old", "rt-0", now() - 10)
     let closed = newSocket()
@@ -881,6 +892,102 @@ suite "units":
     )
     check got.outcome == doOtherError
     check got.error == "HTTP 400"
+
+  test "an address has one plain form":
+    for url in [
+      "https://api.example.com", "HTTP://127.0.0.1:8080/", "http://[2001:db8::1]:80/x",
+      "https://api.example.com/u@v", "https://api.example.com?x=1@2", "http://my_host",
+      "https://b\xC3\xBCcher.example",
+    ]:
+      check isPlainAddress(url)
+      check not hasUserPart(url)
+      check printable(url) == url
+    for (url, shown) in [
+      ("http://u:hidden@api.example.com/v1", "http://api.example.com/v1"),
+      ("http://hidden@api.example.com", "http://api.example.com"),
+      ("http://u:hidden@[::1]:8080", "http://[::1]:8080"),
+      ("http://a@b:hidden@api.example.com?x=1@2", ""),
+      ("http://u:pa@hidden/word@api.example.com", ""),
+      ("https://me@corp.example/hidden@api.example.com", ""),
+      ("http://u:p\\hidden@api.example.com", "http://api.example.com"),
+      ("u:hidden@api.example.com", ""),
+      ("//u:hidden@api.example.com", ""),
+      ("https:/u:hidden@api.example.com", ""),
+      ("https://u:12ab/hidden@api.example.com", ""),
+      ("https://u:hidden?@api.example.com", ""),
+      ("https://u:hidden#@api.example.com", ""),
+      ("u:hidden@h/?next=http://x", ""),
+      ("https://u:hidden@", ""),
+      ("@hidden", ""),
+    ]:
+      check hasUserPart(url)
+      check not isSecure(url)
+      check "hidden" notin printable(url)
+      if shown.len > 0:
+        check printable(url) == shown
+      else:
+        check printable(url).startsWith("(an address that is not shown")
+    # Wrong, and without a password: shown as they are, so they can be repaired.
+    for url in [
+      "api.example.com", "ftp://h", "http://", "http://h:port", "", "http://h\\x",
+      "http://h/a\\b", "http://h/a b",
+    ]:
+      check not isPlainAddress(url)
+      check not isSecure(url)
+      check printable(url) == url
+
+  test "an address with a user part is refused from every source, and never shown":
+    let good = api.base
+    let bad = good.replace("http://", "http://user:hidden-part@")
+    let onlyUser = good.replace("http://", "http://hidden-part@")
+    let file = work / ("addr-" & $nextId())
+    let command = "/bin/sh -c 'cat \"$1\"' sh " & file
+    api.clearLog()
+    proc refused(env: Table[string, string], source: string) =
+      for args in [@["probe"], @["probe", "--json"]]:
+        let r = invoke(mclBin, args, env)
+        checkpoint source & ": " & r.stdout & r.stderr
+        check r.code == 10
+        check source in r.stdout & r.stderr
+        check "hidden-part" notin r.stdout & r.stderr
+
+    for address in [bad, onlyUser]:
+      refused({"MCL_TOKEN": "tok", "MCL_TOKEN_API": address}.toTable, "MCL_TOKEN_API")
+      refused(
+        {"MCL_TOKEN": "tok", "MCL_TOKEN_API": good, "FIXTURE_API": address}.toTable,
+        "This command",
+      )
+      writeWithMode(file, "tok-file", 0o600)
+      refused(
+        {"MCL_TOKEN_FILE": file, "MCL_TOKEN_API": address}.toTable, "MCL_TOKEN_API"
+      )
+      writeWithMode(file, jsonToken("tok-json", now() + 600, address), 0o600)
+      refused({"MCL_TOKEN_FILE": file}.toTable, "MCL_TOKEN_FILE")
+      refused({"FIXTURE_CREDENTIAL_PROCESS": command}.toTable, "credential_process")
+      storeRecord("at", "rt", now() + 600, address)
+      refused(storeEnv, "profile default")
+      # Due for renewal: refused before the refresh token is spent.
+      storeRecord("at", "rt", now() - 10, address)
+      refused(storeEnv, "profile default")
+      storeRecord("at", "rt", now() - 10, issuer = address)
+      refused(storeEnv, "refused")
+    check api.log.len == 0
+    # A command that only reads the credential, and sends nothing, is refused too.
+    let env = {"MCL_TOKEN": "tok", "MCL_TOKEN_API": bad}.toTable
+    let cfg = newResolverConfig(
+      newTool("MCL", "mcl", "0"), env, Store(backend: beNone), "default"
+    )
+    try:
+      discard peekCredential(cfg)
+      check false
+    except CredentialError as e:
+      check e.exitCode == ecLocalEnvironment
+      check "hidden-part" notin e.msg
+    # Control: the same source with the plain address.
+    check invoke(
+      mclBin, @["probe"], {"MCL_TOKEN": "tok", "MCL_TOKEN_API": good}.toTable
+    ).code == 0
+    check probes() == @["tok"]
 
   test "a redirect is not followed, and its target receives nothing":
     let target = startFixtureApi(work / "target.log", "{}")

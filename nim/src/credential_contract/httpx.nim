@@ -9,8 +9,8 @@ import std/[httpclient, net, strutils, times, uri, tables]
 type
   TransportError* = object of CatchableError
   InsecureEndpointError* = object of TransportError
-    ## The URL would carry a credential in clear over a network. Nothing was
-    ## sent.
+    ## The address is refused: it would carry a credential in clear over a
+    ## network, or holds a user name or password. Nothing was sent.
 
   NotConnectedError* = object of TransportError
     ## No connection was made, so nothing was sent.
@@ -23,6 +23,67 @@ type
     status*: int
     body*: string
     headers*: Table[string, string] ## Lower-cased names.
+
+func isPlainAddress*(url: string): bool =
+  ## Whether `url` is an address in its one plain form: `http` or `https`, a
+  ## host, perhaps a port, perhaps a path. No user name, no password, nothing a
+  ## parser could read in two ways.
+  let lower = url.toLowerAscii
+  var i =
+    if lower.startsWith("https://"):
+      8
+    elif lower.startsWith("http://"):
+      7
+    else:
+      return false
+  for c in url:
+    if c <= ' ' or c in {'\x7F', '\\'}:
+      return false
+  let host = i
+  if i < url.len and url[i] == '[':
+    while i < url.len and url[i] != ']':
+      inc i
+      if i < url.len and url[i] notin HexDigits + {':', '.', ']'}:
+        return false
+    if i >= url.len or i - host < 3:
+      return false
+    inc i
+  else:
+    # Beyond ASCII: a host name in the user's own script.
+    while i < url.len and url[i] in Letters + Digits + {'.', '-', '_', '\x80' .. '\xFF'}:
+      inc i
+    if i == host:
+      return false
+  if i < url.len and url[i] == ':':
+    inc i
+    let port = i
+    while i < url.len and url[i] in Digits:
+      inc i
+    if i == port or i - port > 5:
+      return false
+  i == url.len or url[i] in {'/', '?', '#'}
+
+func hasUserPart*(url: string): bool =
+  ## Whether `url` holds a user name or password, or an `@` where it cannot be
+  ## told what stands before it. An `@` in the path of a plain address is not one.
+  '@' in url and not isPlainAddress(url)
+
+func printable*(url: string): string =
+  ## `url` for a message: without a user name and password.
+  if not hasUserPart(url):
+    return url
+  let start = url.find("://")
+  if start > 0:
+    let rest = url[start + 3 .. ^1]
+    var stop = rest.find({'/', '?', '#'})
+    if stop < 0:
+      stop = rest.len
+    let at = rest[0 ..< stop].rfind('@')
+    if at >= 0:
+      let without = url[0 ..< start + 3] & rest[at + 1 .. ^1]
+      if isPlainAddress(without) and '@' notin without:
+        return without
+  "(an address that is not shown, because a password may be in it)"
 
 func isLoopback(host: string): bool =
   ## This machine: `localhost` (RFC 6761 §6.3), 127.0.0.0/8 or `::1`. Any other
@@ -41,7 +102,9 @@ func isLoopback(host: string): bool =
 
 proc isSecure*(url: string): bool =
   ## Whether a credential may travel to `url`: over `https`, or over `http` to
-  ## this machine.
+  ## this machine. The address is a plain one (`isPlainAddress`).
+  if not isPlainAddress(url):
+    return false
   let u = parseUri(url)
   case u.scheme.toLowerAscii
   of "https":
@@ -52,6 +115,11 @@ proc isSecure*(url: string): bool =
     false
 
 proc requireSecure(url: string) {.raises: [InsecureEndpointError].} =
+  if hasUserPart(url):
+    raise newException(
+      InsecureEndpointError,
+      printable(url) & " was given with a user name or password in it and is refused",
+    )
   if not isSecure(url):
     raise newException(
       InsecureEndpointError,

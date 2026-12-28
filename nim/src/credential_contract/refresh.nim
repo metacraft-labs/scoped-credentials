@@ -126,7 +126,7 @@ proc insecure(e: ref InsecureEndpointError): ref CredentialError =
     ecLocalEnvironment,
     "insecure-endpoint",
     "Endpoint is not secure",
-    "The identity provider's address " & e.msg & ". The stored credential was kept.",
+    e.msg & ". The stored credential was kept.",
   )
 
 proc keepOrRaise(

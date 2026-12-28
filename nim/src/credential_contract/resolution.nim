@@ -45,6 +45,7 @@ type
       ## How diagnostics name the source: `MCL_TOKEN_FILE`, `MCL_TOKEN`,
       ## `credential_process`, `credential store`.
     boundEndpoint*: string ## Where it may be sent. Never empty.
+    boundBy*: string ## What says so, for diagnostics: a variable, a document.
     expiresAt*: int64 ## Seconds since the epoch; 0 when unknown.
     tier*: string ## What is known of its tier, for diagnostics.
     record*: Option[CredentialRecord] ## The stored record, for `csStore`.
@@ -112,6 +113,10 @@ proc fromTokenFile(cfg: ResolverConfig, path: string): Credential =
     kind: csTokenFile,
     source: origin,
     boundEndpoint: (if doc.jsonForm: doc.endpoint else: cfg.bareBinding),
+    boundBy: (
+      if doc.jsonForm: "The document that " & origin & " names"
+      else: cfg.tool.tokenApiVar
+    ),
     expiresAt: doc.expiresAt,
     tier: "supplied by " & origin,
   )
@@ -125,13 +130,31 @@ proc fromCredentialProcess(cfg: ResolverConfig): Credential =
     kind: csCredentialProcess,
     source: "credential_process",
     boundEndpoint: doc.endpoint,
+    boundBy: "The document of credential_process",
     expiresAt: doc.expiresAt,
     tier: "supplied by credential_process",
+  )
+
+proc addressRefused*(source, address: string): ref CredentialError =
+  ## An address with a user name or password in it. The part has no use, no
+  ## request sends it, and it would stand in whatever shows or stores the
+  ## address. `source` says where to repair it.
+  credentialError(
+    ecLocalEnvironment,
+    "address-with-user-part",
+    "Address holds a user name or password",
+    source & " gives an address with a user name or password in it. Remove that part: " &
+      printable(address) & ". Nothing was sent or written.",
   )
 
 proc requireBinding*(c: Credential, endpoint: string) {.raises: [CredentialError].} =
   ## Refuses, before anything is sent, a credential bound to another endpoint
   ## than the one the command addresses.
+  if hasUserPart(c.boundEndpoint):
+    raise
+      addressRefused(if c.boundBy.len > 0: c.boundBy else: c.source, c.boundEndpoint)
+  if hasUserPart(endpoint):
+    raise addressRefused("This command", endpoint)
   if sameEndpoint(c.boundEndpoint, endpoint):
     if isSecure(endpoint):
       return
@@ -166,11 +189,13 @@ proc fromStore(cfg: ResolverConfig, renewFor: Option[string]): Option[Credential
   if rec.isNone:
     return none(Credential)
   var r = rec.get
+  let stored = "The stored credential of profile " & cfg.profile
   if renewFor.isSome:
     # Before the renewal: a command that may not use this credential must not
     # spend its refresh token either.
     requireBinding(
-      Credential(source: "credential store", boundEndpoint: r.endpoint), renewFor.get
+      Credential(source: "credential store", boundEndpoint: r.endpoint, boundBy: stored),
+      renewFor.get,
     )
     if r.refreshToken.len == 0 and r.expiresAt > 0 and r.expiresAt <= cfg.now:
       raise credentialError(
@@ -190,13 +215,14 @@ proc fromStore(cfg: ResolverConfig, renewFor: Option[string]): Option[Credential
       kind: csStore,
       source: "credential store",
       boundEndpoint: r.endpoint,
+      boundBy: stored,
       expiresAt: r.expiresAt,
       tier: r.tier,
       record: some(r),
     )
   )
 
-proc resolveOnce(cfg: ResolverConfig, renewFor: Option[string]): Option[Credential] =
+proc readSources(cfg: ResolverConfig, renewFor: Option[string]): Option[Credential] =
   let file = cfg.envSet(cfg.tool.tokenFileVar)
   let token = cfg.envSet(cfg.tool.tokenVar)
   if file.len > 0 and token.len > 0:
@@ -217,6 +243,7 @@ proc resolveOnce(cfg: ResolverConfig, renewFor: Option[string]): Option[Credenti
         kind: csEnvToken,
         source: cfg.tool.tokenVar,
         boundEndpoint: cfg.bareBinding,
+        boundBy: cfg.tool.tokenApiVar,
         expiresAt: 0,
         tier: "supplied by " & cfg.tool.tokenVar,
       )
@@ -224,6 +251,11 @@ proc resolveOnce(cfg: ResolverConfig, renewFor: Option[string]): Option[Credenti
   if cfg.credentialProcess.len > 0:
     return some(cfg.fromCredentialProcess)
   cfg.fromStore(renewFor)
+
+proc resolveOnce(cfg: ResolverConfig, renewFor: Option[string]): Option[Credential] =
+  result = cfg.readSources(renewFor)
+  if result.isSome and hasUserPart(result.get.boundEndpoint):
+    raise addressRefused(result.get.boundBy, result.get.boundEndpoint)
 
 proc peekCredential*(
     cfg: ResolverConfig
@@ -261,9 +293,9 @@ proc acquire(r: var Resolver, endpoint: string, force: bool): Credential =
         ecNotAuthenticated,
         "not-authenticated",
         "Not authenticated",
-        "No credential for " & endpoint & " (profile " & r.cfg.profile & "). " & "Run `" &
-          r.cfg.tool.name & " auth login`, or set " & r.cfg.tool.tokenFileVar & " or " &
-          r.cfg.tool.tokenVar & ".",
+        "No credential for " & printable(endpoint) & " (profile " & r.cfg.profile & "). " &
+          "Run `" & r.cfg.tool.name & " auth login`, or set " & r.cfg.tool.tokenFileVar &
+          " or " & r.cfg.tool.tokenVar & ".",
       )
     r.held = got
   let c = r.held.get

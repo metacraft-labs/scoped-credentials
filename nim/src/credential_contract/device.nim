@@ -68,6 +68,17 @@ proc namedError(body: string, status: int): string =
     discard
   "HTTP " & $status
 
+proc refuseUserPart(doc: JsonNode, name: string) {.raises: [InsecureEndpointError].} =
+  ## Refuses an answer of the identity provider whose member `name` is an address
+  ## with a user name or password.
+  let address = doc{name}.getStr("")
+  if hasUserPart(address):
+    raise newException(
+      InsecureEndpointError,
+      "the identity provider's answer gives as " & name & " an address with a user " &
+        "name or password in it, and it is refused: " & printable(address),
+    )
+
 proc discover*(
     issuer: string, timeoutMs: int, userAgent: string
 ): JsonNode {.raises: [TransportError, ValueError].} =
@@ -91,6 +102,8 @@ proc discover*(
     raise newException(
       ValueError, "the discovery document at " & url & " is not a JSON object"
     )
+  for name in ["token_endpoint", "revocation_endpoint", "device_authorization_endpoint"]:
+    result.refuseUserPart(name)
 
 proc requestGrant*(
     doc: JsonNode, clientId, scope: string, timeoutMs: int, userAgent: string
@@ -121,6 +134,8 @@ proc requestGrant*(
     if not body.hasKey(f):
       raise
         newException(ValueError, "the device authorization response is missing " & f)
+  for name in ["verification_uri", "verification_uri_complete"]:
+    body.refuseUserPart(name)
   result.deviceCode = body["device_code"].getStr
   result.userCode = body["user_code"].getStr
   result.verificationUri = body["verification_uri"].getStr
