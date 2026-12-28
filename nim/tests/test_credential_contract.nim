@@ -483,6 +483,18 @@ suite "a stored credential is renewed under an exclusive lock":
     check rec["refresh_token"].getStr == "rt-1"
     check rec["expires_at"].getBiggestInt > now()
 
+  test "a renewed credential with an absurd lifetime is stored and used":
+    api.setRefreshGeneration(0)
+    storeRecord("at-0", "rt-0", now() - 10)
+    api.setAccessTtl(high(int))
+    let r = invoke(mclBin, @["probe"], storeEnv)
+    api.setAccessTtl(600)
+    check r.code == 0
+    check probes() == @["at-1"]
+    let rec = storedRecord()
+    check rec["refresh_token"].getStr == "rt-1"
+    check rec["expires_at"].getBiggestInt > now()
+
   test "control: a stored credential that is not due is sent without a refresh":
     api.setRefreshGeneration(5)
     storeRecord("at-5", "rt-5", now() + 600)
@@ -1009,6 +1021,52 @@ suite "units":
       check false
     except ValueError as e:
       check "not a JSON object" in e.msg
+
+  test "a sign-in never waits past its deadline, whatever interval was asked for":
+    let doc = %*{
+      "device_authorization_endpoint": api.base & "/oauth/device-huge",
+      "token_endpoint": api.base & "/oauth/token",
+    }
+    var slept: seq[int]
+    let sleeper = proc(ms: int) {.closure, gcsafe, raises: [].} =
+      {.cast(gcsafe).}:
+        slept.add ms
+    let huge = requestGrant(doc, "client", "scope", 5000, "t")
+    # Any wait fits what `sleep` takes on every platform.
+    check huge.interval * 1000 <= int(high(int32))
+    check huge.expiresIn * 1000 <= int(high(int32))
+    let got = poll(doc, huge, "client", 5000, huge.expiresIn, "t", sleeper)
+    check got.outcome == doTimeout
+    check got.polls == 0
+    check slept.len == 0
+    # Control: an interval that fits is kept, and the provider is asked.
+    let fits = DeviceGrant(deviceCode: "device-secret", interval: 7)
+    check poll(doc, fits, "client", 5000, 60, "t", sleeper).polls == 1
+    check slept == @[7000]
+
+  test "a device authorization answer without an interval means five seconds":
+    let doc = %*{"device_authorization_endpoint": api.base & "/oauth/device-plain"}
+    let grant = requestGrant(doc, "client", "scope", 5000, "t")
+    check grant.interval == 5
+    check grant.expiresIn == 600
+
+  test "a token response without an access token is no sign-in":
+    let doc = %*{"token_endpoint": api.base & "/oauth/device-list"}
+    let grant = DeviceGrant(deviceCode: "d", interval: 1)
+    let sleeper = proc(ms: int) {.closure, gcsafe, raises: [].} =
+      discard
+    try:
+      discard poll(doc, grant, "client", 5000, 60, "t", sleeper)
+      check false
+    except ValueError as e:
+      check "access_token" in e.msg
+
+  test "the claims of a token that is no JWT are empty":
+    for payload in [
+      "", "=", "==", "====", "A", "AAAAA", "e30=", " AAA", "e 0", "\xff\xff", "W10"
+    ]:
+      check claimsOf("h." & payload & ".s") == newJObject()
+    check claimsOf("h.eyJzdWIiOiJ1In0.s"){"sub"}.getStr == "u"
 
   test "a revocation that fails repeats nothing the provider wrote":
     let doc = discover(api.base, 5000, "t")

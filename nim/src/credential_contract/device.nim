@@ -105,6 +105,23 @@ proc discover*(
   for name in ["token_endpoint", "revocation_endpoint", "device_authorization_endpoint"]:
     result.refuseUserPart(name)
 
+const
+  MaxLifetime = 10 * 365 * 24 * 3600
+    ## Seconds. An access token that lives longer is taken to live this long,
+    ## so that no sum with it overflows.
+  MaxGrantTime = 24 * 3600
+    ## Seconds. The same for a device code and its interval, which are waited
+    ## for: `sleep` takes 32 bits of milliseconds on Windows.
+
+proc expiryOf*(tokens: JsonNode, now: int64): int64 =
+  ## When the access token of a token response expires, as Unix time; 0 when
+  ## the response states no lifetime, which means unknown and not expired.
+  let lifetime = tokens{"expires_in"}.getBiggestInt(0)
+  if lifetime > 0:
+    now + min(lifetime, MaxLifetime)
+  else:
+    0
+
 proc requestGrant*(
     doc: JsonNode, clientId, scope: string, timeoutMs: int, userAgent: string
 ): DeviceGrant {.raises: [TransportError, ValueError].} =
@@ -128,9 +145,10 @@ proc requestGrant*(
   if body.kind != JObject:
     raise
       newException(ValueError, "the device authorization response is not a JSON object")
-  # RFC 8628 §3.2 names these; a response missing one is not a grant, and
-  # proceeding on a partial one produces a poll loop with no device code.
-  for f in ["device_code", "user_code", "verification_uri", "expires_in", "interval"]:
+  # RFC 8628 §3.2 requires these; a response missing one is not a grant, and
+  # proceeding on a partial one produces a poll loop with no device code. An
+  # absent `interval` means 5 seconds.
+  for f in ["device_code", "user_code", "verification_uri", "expires_in"]:
     if not body.hasKey(f):
       raise
         newException(ValueError, "the device authorization response is missing " & f)
@@ -142,8 +160,8 @@ proc requestGrant*(
   # `verification_uri_complete` is OPTIONAL in §3.2.
   result.verificationUriComplete =
     body{"verification_uri_complete"}.getStr(result.verificationUri)
-  result.expiresIn = body["expires_in"].getInt
-  result.interval = max(1, body["interval"].getInt)
+  result.expiresIn = clamp(body["expires_in"].getInt, 0, MaxGrantTime)
+  result.interval = clamp(body{"interval"}.getInt(5), 1, MaxGrantTime)
 
 proc scrubbedEnvironment*(scrub: openArray[string]): StringTableRef =
   ## This process's environment without the variables named in `scrub`: the
@@ -204,7 +222,8 @@ proc poll*(
     userAgent: string,
     sleepFn: proc(ms: int) {.closure, gcsafe, raises: [].} = nil,
 ): PollResult {.raises: [TransportError, ValueError].} =
-  ## RFC 8628 §3.4 and §3.5.
+  ## RFC 8628 §3.4 and §3.5. It never waits past the deadline: when the next
+  ## request may only be sent after it, the outcome is `doTimeout`.
   let ep = doc{"token_endpoint"}.getStr("")
   if ep.len == 0:
     raise newException(ValueError, "the identity provider publishes no token_endpoint")
@@ -213,8 +232,7 @@ proc poll*(
   result.tokens = newJNull()
   result.outcome = doTimeout
   while true:
-    if epochTime() >= deadline:
-      result.outcome = doTimeout
+    if epochTime() + float(interval) >= deadline:
       return
     if sleepFn != nil:
       sleepFn(interval * 1000)
@@ -236,6 +254,8 @@ proc poll*(
         result.tokens = parseJson(r.body)
       except CatchableError:
         raise newException(ValueError, "the token response is not JSON")
+      if result.tokens{"access_token"}.getStr("").len == 0:
+        raise newException(ValueError, "the token response carries no access_token")
       result.outcome = doSuccess
       return
     let err = namedError(r.body, r.status)
@@ -313,6 +333,9 @@ proc claimsOf*(jwt: string): JsonNode =
   if parts.len != 3:
     return newJObject()
   var seg = parts[1]
+  # `base64.decode` skips white space and can then read past its input.
+  if seg.len == 0 or not seg.allCharsInSet(Letters + Digits + {'-', '_'}):
+    return newJObject()
   # base64url -> base64, then pad.
   seg = seg.replace('-', '+').replace('_', '/')
   while seg.len mod 4 != 0:

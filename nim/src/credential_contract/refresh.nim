@@ -255,12 +255,7 @@ proc renewStored*(
     renewed.idToken = t{"id_token"}.getStr("")
     renewed.tokenType = t{"token_type"}.getStr(rec.tokenType)
     renewed.scope = t{"scope"}.getStr(rec.scope)
-    let expiresIn = t{"expires_in"}.getBiggestInt(0)
-    renewed.expiresAt =
-      if expiresIn > 0:
-        now() + expiresIn
-      else:
-        0
+    renewed.expiresAt = expiryOf(t, now())
     try:
       store.save(env, account, renewed)
     except StoreUnavailable as e:

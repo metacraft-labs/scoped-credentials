@@ -36,7 +36,7 @@ type
     failNext: Atomic[int] ## The status of the next refresh; -1 cuts it off.
     tokenPort: Atomic[int] ## The port of the published token endpoint; 0: this one.
     refreshDelayMs: int
-    accessTtl: int
+    accessTtl: Atomic[int]
     logPath: ptr UncheckedArray[char]
     logPathLen: int
     forbidden: ptr UncheckedArray[char]
@@ -118,6 +118,20 @@ proc handle(st: ptr ApiState, client: Socket) =
     )
   elif meth == "POST" and path == "/oauth/device-list":
     client.respond("200 OK", "application/json", "[]")
+  elif meth == "POST" and path == "/oauth/device-plain":
+    client.respond(
+      "200 OK",
+      "application/json",
+      """{"device_code":"d","user_code":"u","verification_uri":"http://127.0.0.1/",""" &
+        """"expires_in":600}""",
+    )
+  elif meth == "POST" and path == "/oauth/device-huge":
+    client.respond(
+      "200 OK",
+      "application/json",
+      """{"device_code":"d","user_code":"u","verification_uri":"http://127.0.0.1/",""" &
+        """"expires_in":9223372036854775807,"interval":9223372036854775807}""",
+    )
   elif meth == "GET" and path == "/v1/forbidden":
     st.record("forbidden " & bearer)
     client.respond(
@@ -189,7 +203,7 @@ proc handle(st: ptr ApiState, client: Socket) =
         "200 OK",
         "application/json",
         """{"access_token":"at-""" & $(n + 1) & """","refresh_token":"rt-""" & $(n + 1) &
-          """","token_type":"Bearer","expires_in":""" & $st.accessTtl & "}",
+          """","token_type":"Bearer","expires_in":""" & $st.accessTtl.load & "}",
       )
     else:
       st.record("refresh " & presented & " refused")
@@ -229,7 +243,7 @@ proc startFixtureApi*(
   (st.logPath, st.logPathLen) = toShared(logPath)
   (st.forbidden, st.forbiddenLen) = toShared(forbiddenBody)
   st.refreshDelayMs = refreshDelayMs
-  st.accessTtl = accessTtl
+  st.accessTtl.store(accessTtl)
   writeFile(logPath, "")
   result = FixtureApi(state: st)
   createThread(result.thread, serve, st)
@@ -247,6 +261,10 @@ proc failNextRefresh*(a: FixtureApi, status: int) =
   ## Fails the next refresh with `status` (and `Retry-After: 5`), or cuts the
   ## connection once the request was read when `status` is -1.
   a.state.failNext.store(status)
+
+proc setAccessTtl*(a: FixtureApi, seconds: int) =
+  ## The `expires_in` of the next access tokens.
+  a.state.accessTtl.store(seconds)
 
 proc publishTokenPort*(a: FixtureApi, port: int) =
   ## Publishes a token endpoint on another port; 0 publishes this server's.
