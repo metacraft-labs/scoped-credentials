@@ -23,7 +23,7 @@
     <RepositoryUrl>https://github.com/metacraft-labs/scoped-credentials</RepositoryUrl>
     <!-- The port's version, and the corpus version its release passes. -->
     <Version>0.1.0</Version>
-    <ScopedCredentialsCorpusVersion>0.2.0</ScopedCredentialsCorpusVersion>
+    <ScopedCredentialsCorpusVersion>0.3.0</ScopedCredentialsCorpusVersion>
   </PropertyGroup>
 
   <!--

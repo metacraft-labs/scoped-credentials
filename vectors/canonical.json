@@ -585,6 +585,86 @@
         "side": "a",
         "reason": "malformed_entry"
       }
+    },
+    {
+      "id": "canonical-023",
+      "section": "2.2",
+      "rationale": "§2.2: every entry names its actions, so an entry without actions is malformed",
+      "mutation": "Read an absent actions member as every action, or as an entry that grants nothing.",
+      "input": {
+        "registry": [
+          "git"
+        ],
+        "a": [
+          {
+            "type": "https://metacraft-labs.com/authz/git",
+            "object_type": "repo"
+          }
+        ],
+        "b": [
+          "git.repo:read"
+        ]
+      },
+      "expected": {
+        "result": "refused",
+        "side": "a",
+        "reason": "malformed_entry"
+      }
+    },
+    {
+      "id": "canonical-024",
+      "section": "2.2",
+      "rationale": "§2.2: an absent resources member means every resource of the selected tenant, which is what the compact string without a resource says",
+      "mutation": "Refuse an entry without a resources member as malformed.",
+      "input": {
+        "registry": [
+          "git"
+        ],
+        "a": [
+          {
+            "type": "https://metacraft-labs.com/authz/git",
+            "actions": [
+              "read"
+            ],
+            "object_type": "repo"
+          }
+        ],
+        "b": [
+          "git.repo:read"
+        ]
+      },
+      "expected": {
+        "result": "equal"
+      }
+    },
+    {
+      "id": "canonical-025",
+      "section": "2.2",
+      "rationale": "§2.2: an absent filter member means no attribute restriction, which is what the compact string without a filter says",
+      "mutation": "Refuse an entry without a filter member as malformed.",
+      "input": {
+        "registry": [
+          "codetracer"
+        ],
+        "a": [
+          {
+            "type": "https://metacraft-labs.com/authz/codetracer",
+            "actions": [
+              "read"
+            ],
+            "object_type": "trace",
+            "resources": [
+              "org_8f3"
+            ]
+          }
+        ],
+        "b": [
+          "codetracer.trace:read:org_8f3"
+        ]
+      },
+      "expected": {
+        "result": "equal"
+      }
     }
   ]
 }

@@ -117,6 +117,12 @@ restriction, and dropping a restriction widens. An entry whose `actions`
 contains `write` (which is never stored, §2.3) or is empty, whose `resources`
 is an empty array, or whose `filter` is an empty object, is malformed and
 refused, because an empty restriction cannot be told apart from an absent one.
+An absent `actions` is malformed too: every entry names its actions. An absent
+`resources` means every resource of the selected tenant, and an absent `filter`
+no attribute restriction. A reader never turns an empty member into an absent
+one, neither when it parses an entry nor when it writes one: for `resources`
+and `filter` that would turn a restriction that allows nothing into one that
+allows everything.
 
 ### 2.3 Actions and implication
 
@@ -215,7 +221,8 @@ credential whose entry carries a limit it does not enforce, because an ignored
 limit is a widened one. A verifier asked to cover a request under an entry with
 `max_requests` when no consumption store is configured refuses, and the
 refusal is not insufficient scope (§6.1), because no added scope would cure a
-missing store.
+missing store. The reason is for the service and its log; the caller learns only
+that its credential could not be checked.
 
 ### 2.8 The vocabulary registry
 
