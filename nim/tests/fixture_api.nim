@@ -16,7 +16,9 @@
 ##   and it is answered, after a delay that widens the window in which two
 ##   clients can race, with `at-<n+1>` / `rt-<n+1>`. Any other refresh token
 ##   is refused with `400 invalid_grant`. Records `refresh <presented> ok` or
-##   `refresh <presented> refused`.
+##   `refresh <presented> refused`. After `failNextRefresh` the next one is
+##   answered with that status, or cut off without an answer, and recorded as
+##   `refresh <presented> failed`.
 ##
 ## Requests are answered one at a time, so the log is in the order the server
 ## saw them. Nothing here is a mock of the package's own code: the package
@@ -30,6 +32,8 @@ type
     ready: Atomic[bool]
     stop: Atomic[bool]
     generation: Atomic[int] ## n of the current refresh token `rt-<n>`.
+    failNext: Atomic[int] ## The status of the next refresh; -1 cuts it off.
+    tokenPort: Atomic[int] ## The port of the published token endpoint; 0: this one.
     refreshDelayMs: int
     accessTtl: int
     logPath: ptr UncheckedArray[char]
@@ -74,6 +78,8 @@ proc formValue(body, name: string): string =
 
 proc handle(st: ptr ApiState, client: Socket) =
   let requestLine = client.recvLine(timeout = 5000)
+  if requestLine.len == 0:
+    return # A connection that was only tried, and closed.
   var bearer = ""
   var contentLength = 0
   while true:
@@ -110,15 +116,32 @@ proc handle(st: ptr ApiState, client: Socket) =
     )
   elif meth == "GET" and path == "/.well-known/openid-configuration":
     st.record("discovery")
+    let tokenBase =
+      if st.tokenPort.load > 0:
+        "http://127.0.0.1:" & $st.tokenPort.load
+      else:
+        base
     client.respond(
       "200 OK",
       "application/json",
-      """{"issuer":"""" & base & """","token_endpoint":"""" & base &
+      """{"issuer":"""" & base & """","token_endpoint":"""" & tokenBase &
         """/oauth/token","revocation_endpoint":"""" & base & """/oauth/revoke"}""",
     )
   elif meth == "POST" and path == "/oauth/token" and
       formValue(body, "grant_type") == "refresh_token":
     let presented = formValue(body, "refresh_token")
+    if st.failNext.load != 0:
+      let status = st.failNext.exchange(0)
+      st.record("refresh " & presented & " failed")
+      if status > 0:
+        # The error text repeats the token, as a careless provider might.
+        client.respond(
+          $status & " Failed",
+          "application/json",
+          """{"error":"""" & presented & """"}""",
+          "Retry-After: 5\r\n",
+        )
+      return
     let n = st.generation.load
     if presented == "rt-" & $n:
       sleep(st.refreshDelayMs)
@@ -181,6 +204,15 @@ proc base*(a: FixtureApi): string =
 proc setRefreshGeneration*(a: FixtureApi, n: int) =
   ## Makes `rt-<n>` the one refresh token the server accepts.
   a.state.generation.store(n)
+
+proc failNextRefresh*(a: FixtureApi, status: int) =
+  ## Fails the next refresh with `status` (and `Retry-After: 5`), or cuts the
+  ## connection once the request was read when `status` is -1.
+  a.state.failNext.store(status)
+
+proc publishTokenPort*(a: FixtureApi, port: int) =
+  ## Publishes a token endpoint on another port; 0 publishes this server's.
+  a.state.tokenPort.store(port)
 
 proc log*(a: FixtureApi): seq[string] =
   ## Every request recorded so far, in order.

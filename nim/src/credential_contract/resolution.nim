@@ -129,7 +129,23 @@ proc fromCredentialProcess(cfg: ResolverConfig): Credential =
     tier: "supplied by credential_process",
   )
 
-proc fromStore(cfg: ResolverConfig, renew: bool): Option[Credential] =
+proc requireBinding*(c: Credential, endpoint: string) {.raises: [CredentialError].} =
+  ## Refuses, before anything is sent, a credential bound to another endpoint
+  ## than the one the command addresses.
+  if sameEndpoint(c.boundEndpoint, endpoint):
+    return
+  raise credentialError(
+    ecLocalEnvironment,
+    "endpoint-mismatch",
+    "Credential is for another endpoint",
+    "The credential from " & c.source & " was issued for " & c.boundEndpoint &
+      " and this command addresses " & endpoint &
+      ". It was NOT sent. Using a different endpoint requires a credential " &
+      "obtained for that endpoint.",
+  )
+
+proc fromStore(cfg: ResolverConfig, renewFor: Option[string]): Option[Credential] =
+  ## `renewFor` is the endpoint the command addresses, or none to read only.
   let account = accountKey(cfg.profile)
   var rec: Option[CredentialRecord]
   try:
@@ -142,7 +158,21 @@ proc fromStore(cfg: ResolverConfig, renew: bool): Option[Credential] =
   if rec.isNone:
     return none(Credential)
   var r = rec.get
-  if renew and dueForRenewal(r, cfg.now, cfg.renewalMargin):
+  if renewFor.isSome:
+    # Before the renewal: a command that may not use this credential must not
+    # spend its refresh token either.
+    requireBinding(
+      Credential(source: "credential store", boundEndpoint: r.endpoint), renewFor.get
+    )
+    if r.refreshToken.len == 0 and r.expiresAt > 0 and r.expiresAt <= cfg.now:
+      raise credentialError(
+        ecNotAuthenticated,
+        "not-authenticated",
+        "Not authenticated",
+        "The stored credential for profile " & cfg.profile &
+          " has expired and cannot be renewed. Run `" & cfg.tool.name & " auth login`.",
+      )
+  if renewFor.isSome and dueForRenewal(r, cfg.now, cfg.renewalMargin):
     let clock = if cfg.clock != nil: cfg.clock else: systemClock
     r =
       renewStored(cfg.store, cfg.env, account, clock, cfg.renewalMargin, cfg.timeoutMs)
@@ -158,7 +188,7 @@ proc fromStore(cfg: ResolverConfig, renew: bool): Option[Credential] =
     )
   )
 
-proc resolveOnce(cfg: ResolverConfig, renew: bool): Option[Credential] =
+proc resolveOnce(cfg: ResolverConfig, renewFor: Option[string]): Option[Credential] =
   let file = cfg.envSet(cfg.tool.tokenFileVar)
   let token = cfg.envSet(cfg.tool.tokenVar)
   if file.len > 0 and token.len > 0:
@@ -185,7 +215,7 @@ proc resolveOnce(cfg: ResolverConfig, renew: bool): Option[Credential] =
     )
   if cfg.credentialProcess.len > 0:
     return some(cfg.fromCredentialProcess)
-  cfg.fromStore(renew)
+  cfg.fromStore(renewFor)
 
 proc peekCredential*(
     cfg: ResolverConfig
@@ -194,7 +224,7 @@ proc peekCredential*(
   ## it and without sending anything: for a purely local report such as
   ## `<tool> auth status`. `none` when there is no credential at all.
   try:
-    resolveOnce(cfg, renew = false)
+    resolveOnce(cfg, renewFor = none(string))
   except CredentialError as e:
     raise e
   except CatchableError as e:
@@ -214,24 +244,9 @@ proc needsFreshCopy(r: Resolver, c: Credential): bool =
   of csStore:
     c.record.isSome and dueForRenewal(c.record.get, r.cfg.now, r.cfg.renewalMargin)
 
-proc requireBinding*(c: Credential, endpoint: string) {.raises: [CredentialError].} =
-  ## Refuses, before anything is sent, a credential bound to another endpoint
-  ## than the one the command addresses.
-  if sameEndpoint(c.boundEndpoint, endpoint):
-    return
-  raise credentialError(
-    ecLocalEnvironment,
-    "endpoint-mismatch",
-    "Credential is for another endpoint",
-    "The credential from " & c.source & " was issued for " & c.boundEndpoint &
-      " and this command addresses " & endpoint &
-      ". It was NOT sent. Using a different endpoint requires a credential " &
-      "obtained for that endpoint.",
-  )
-
 proc acquire(r: var Resolver, endpoint: string, force: bool): Credential =
   if force or r.held.isNone or r.needsFreshCopy(r.held.get):
-    let got = resolveOnce(r.cfg, renew = true)
+    let got = resolveOnce(r.cfg, renewFor = some(endpoint))
     if got.isNone:
       r.held = none(Credential)
       raise credentialError(

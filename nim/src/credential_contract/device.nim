@@ -58,6 +58,7 @@ proc discover*(
   ## Every endpoint is READ from it rather than assembled from the issuer.
   let url = issuer.strip(chars = {'/'}) & "/.well-known/openid-configuration"
   let r = httpx.request(url, HttpGet, timeoutMs, userAgent)
+  r.raiseIfNotNow(url)
   if r.status != 200:
     raise newException(
       ValueError,
@@ -237,7 +238,10 @@ proc refresh*(
   ## One refresh-token grant (RFC 6749 §6) at the token endpoint the
   ## discovery document publishes.
   ##
-  ## Every refusal is `roRefused`, whatever its `error` code: an issuer that
+  ## A `NotConnectedError` means that nothing was sent. A `NotNowError` means
+  ## that the issuer cannot serve the request now; it is taken not to have
+  ## processed it. Every other refusal is `roRefused`, whatever its `error`
+  ## code: an issuer that
   ## rotates refresh tokens may answer a spent one with `invalid_request`
   ## rather than `invalid_grant`, so the outcome must not depend on the code.
   ## A `TransportError` means the request may have been sent and its answer
@@ -245,6 +249,7 @@ proc refresh*(
   let ep = doc{"token_endpoint"}.getStr("")
   if ep.len == 0:
     raise newException(ValueError, "the identity provider publishes no token_endpoint")
+  requireConnection(ep)
   let r = postForm(
     ep,
     @[
@@ -255,6 +260,7 @@ proc refresh*(
     timeoutMs,
     userAgent,
   )
+  r.raiseIfNotNow(ep)
   result.status = r.status
   var body: JsonNode
   try:
@@ -266,9 +272,19 @@ proc refresh*(
     result.tokens = body
     return
   result.outcome = roRefused
+  # Only a code RFC 6749 §5.2 defines is repeated: any other text is the
+  # issuer's own, and could hold a part of the token it was sent.
+  let code =
+    if body.kind == JObject:
+      body{"error"}.getStr("")
+    else:
+      ""
   result.error =
-    if body.kind == JObject and body{"error"}.getStr("").len > 0:
-      body["error"].getStr
+    if code in [
+      "invalid_request", "invalid_client", "invalid_grant", "unauthorized_client",
+      "unsupported_grant_type", "invalid_scope",
+    ]:
+      code
     elif r.status == 200:
       "the token response carried no access_token"
     else:

@@ -15,7 +15,7 @@
 
 import
   std/[
-    json, options, os, osproc, posix, sequtils, streams, strtabs, strutils, tables,
+    net, json, options, os, osproc, posix, sequtils, streams, strtabs, strutils, tables,
     tempfiles, times, unittest,
   ]
 import ../src/credential_contract
@@ -497,6 +497,104 @@ suite "a stored credential is renewed under an exclusive lock":
       "urn:metacraft:mcl:problem:endpoint-mismatch"
     check api.log.len == 0
 
+  test "a credential due for renewal but for another endpoint is refused, and not renewed":
+    # Its issuer is this API, so a renewal would be seen here. The first test
+    # of this suite is the positive control.
+    api.setRefreshGeneration(3)
+    storeRecord("at-3", "rt-3", now() - 10, "http://127.0.0.1:1")
+    let r = invoke(mclBin, @["probe", "--json"], storeEnv)
+    check r.code == 10
+    check parseJson(r.stdout)["error"]["type"].getStr ==
+      "urn:metacraft:mcl:problem:endpoint-mismatch"
+    check api.log.len == 0
+    check storedRecord()["refresh_token"].getStr == "rt-3"
+
+  test "429 or 503, then success: nothing sent meanwhile, and the user stays signed in":
+    for status in [429, 503]:
+      api.clearLog()
+      api.setRefreshGeneration(0)
+      storeRecord("at-0", "rt-0", now() - 10)
+      api.failNextRefresh(status)
+      let r = invoke(mclBin, @["probe", "--json"], storeEnv)
+      check r.code == 8
+      check "rt-0" notin r.stdout & r.stderr
+      check storedRecord()["refresh_token"].getStr == "rt-0"
+      # Before Retry-After no command asks again.
+      check invoke(mclBin, @["probe"], storeEnv).code == 8
+      check api.log.filterIt(it.startsWith("refresh ")) == @["refresh rt-0 failed"]
+      # The expired access token was never sent.
+      check probes().len == 0
+      sleep(6100)
+      check invoke(mclBin, @["probe"], storeEnv).code == 0
+      check probes() == @["at-1"]
+
+  test "503, then invalid_grant: the pair is cleared":
+    api.setRefreshGeneration(7)
+    storeRecord("at-old", "rt-spent", now() - 10)
+    api.failNextRefresh(503)
+    check invoke(mclBin, @["probe"], storeEnv).code == 8
+    sleep(6100)
+    check invoke(mclBin, @["probe"], storeEnv).code == 3
+    check storedRecord().kind == JNull
+
+  test "503 while the access token is still valid: it is used, and asked for once":
+    # Due for renewal, and valid for ten seconds more. Its control is the
+    # first of these tests: expired, the same answer sends nothing.
+    api.setRefreshGeneration(0)
+    storeRecord("at-0", "rt-0", now() + 10)
+    api.failNextRefresh(503)
+    check invoke(mclBin, @["probe", "--requests", "2"], storeEnv).code == 0
+    check probes() == @["at-0", "at-0"]
+    check api.log.filterIt(it.startsWith("refresh ")) == @["refresh rt-0 failed"]
+    sleep(6100)
+
+  test "control: another server error, or an answer that never came, ends the sign-in":
+    for status in [500, -1]:
+      storeRecord("at-old", "rt-0", now() - 10)
+      api.failNextRefresh(status)
+      let r = invoke(mclBin, @["probe"], storeEnv)
+      check r.code == 3
+      check "rt-0" notin r.stdout & r.stderr
+      check storedRecord().kind == JNull
+
+  test "an expired credential without a refresh token is not sent":
+    storeRecord("at-0", "", now() - 10)
+    check invoke(mclBin, @["probe"], storeEnv).code == 3
+    check api.log.len == 0
+    # Control: before its expiry it is.
+    storeRecord("at-0", "", now() + 600)
+    check invoke(mclBin, @["probe"], storeEnv).code == 0
+    check probes() == @["at-0"]
+
+  test "a new sign-in is not bound by what an issuer asked for the old pair":
+    storeRecord("at-0", "rt-0", now() - 10)
+    api.failNextRefresh(503)
+    check invoke(mclBin, @["probe"], storeEnv).code == 8
+    let locks = work / "home" / "state" / "mcl" / "locks"
+    check toSeq(walkFiles(locks / "*.not-before")).len == 1
+    let stateEnv = {"XDG_STATE_HOME": work / "home" / "state"}.toTable
+    let store = Store(
+      backend: defaultBackend,
+      tool: newTool("MCL", "mcl", "0"),
+      platform: PlatformOps(
+        save: proc(account, secret: string) {.nimcall, raises: [StoreUnavailable].} =
+          discard
+      ),
+    )
+    replaceStored(store, stateEnv, "default", CredentialRecord())
+    check toSeq(walkFiles(locks / "*.not-before")).len == 0
+
+  test "a token endpoint no connection is made to keeps the pair":
+    storeRecord("at-old", "rt-0", now() - 10)
+    let closed = newSocket()
+    closed.bindAddr(Port(0), "127.0.0.1")
+    api.publishTokenPort(int(closed.getLocalAddr()[1])) # bound, never listening
+    let r = invoke(mclBin, @["probe"], storeEnv)
+    api.publishTokenPort(0)
+    closed.close()
+    check r.code == 8
+    check storedRecord()["refresh_token"].getStr == "rt-0"
+
   test "a refused refresh clears the pair and asks the user to sign in again":
     api.setRefreshGeneration(7)
     storeRecord("at-old", "rt-spent", now() - 10)
@@ -645,6 +743,8 @@ suite "units":
     check not sameEndpoint("http://127.0.0.1:8080", "http://127.0.0.1:9090")
     check not sameEndpoint("https://api.example.com", "http://api.example.com")
     check sameEndpoint("http://127.0.0.1:8080/", "http://127.0.0.1:8080")
+    check sameEndpoint("http://[2001:DB8::1]:8080/", "http://[2001:db8::1]:8080")
+    check not sameEndpoint("http://[2001:db8::1]:8080", "http://[2001:db8::1:8080]")
     # Values that name no http(s) origin match nothing, not even themselves:
     # otherwise two that fail to parse alike would compare equal.
     for (a, b) in [
@@ -656,6 +756,17 @@ suite "units":
       ("https://api.example.com", ""),
     ]:
       check not sameEndpoint(a, b)
+
+  test "Retry-After: seconds or a date, and never out of bounds":
+    const now = 1_798_452_000'i64 # Mon, 28 Dec 2026 10:00:00 GMT
+    check retryAfterSeconds("7", now) == 7
+    check retryAfterSeconds("Mon, 28 Dec 2026 10:01:00 GMT", now) == 60
+    check retryAfterSeconds("", now) == DefaultRetryAfter
+    check retryAfterSeconds("soon", now) == DefaultRetryAfter
+    check retryAfterSeconds("0", now) == 1
+    check retryAfterSeconds("Mon, 28 Dec 2026 09:00:00 GMT", now) == 1
+    for long in ["86400", "99999999999999999999", "Tue, 29 Dec 2026 10:00:00 GMT"]:
+      check retryAfterSeconds(long, now) == MaxRetryAfter
 
   test "the access request is built from required_authorization_details only":
     var p = parseProblem(forbiddenBody, 403).get

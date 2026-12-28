@@ -93,7 +93,7 @@ A tool names itself once, by an environment prefix and a command name
   Windows Credential Manager, with no plaintext fallback;
 - renewal of a stored credential by its refresh token under an exclusive
   cross-process lock, so commands run at once make one exchange and a
-  rotating refresh token is never presented twice;
+  refresh token the issuer has exchanged or refused is not presented again;
 - the RFC 8628 device grant, RFC 7009 revocation, RFC 9457 problem documents,
   one exit-code table, and failure output that is identical in every tool,
   including the `403` insufficient-scope refusal and, when

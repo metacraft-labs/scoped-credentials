@@ -17,14 +17,18 @@
 ##
 ## A refused refresh, or an exchange whose response was lost (sent, and no
 ## answer read), leaves no token that can renew: the pair is cleared and the
-## user signs in again. An issuer that cannot be reached at all (its
-## discovery document cannot be fetched, so nothing was sent) leaves the pair
-## as it was. A transport failure of the refresh request itself counts as a
-## lost response even when the request never left (a refused connection):
-## the transport does not tell the two apart, and keeping a refresh token
-## that may be spent would sign the user out later instead of now.
+## user signs in again. The pair is kept, and a later command tries again, when
+## nothing was sent (the issuer's discovery document cannot be fetched, or no
+## connection to its token endpoint is made) and when the issuer answers 429 or
+## 503. It is then taken not to have processed the request; if it did, the next
+## renewal is refused and clears the pair. `Retry-After` is honoured across
+## commands: until that time none of them asks again. While the pair is kept, a
+## stored access token is used until its own expiry and never after it.
+##
+## A failure after the connection was made is a lost response, a failed TLS
+## handshake included, because the transport does not tell them apart.
 
-import std/[json, options, os, strutils, tables]
+import std/[json, options, os, strutils, tables, times]
 import ./[credstore, device, errors, exitcodes, filelock, httpx, tool]
 
 const DefaultRenewalMargin* = 30
@@ -88,6 +92,41 @@ proc clearAndSignIn(
       store.tool.name & " auth login` to sign in again.",
   )
 
+proc notBeforePath(lock: string): string =
+  ## Beside the lock file: the time before which the issuer asked not to be
+  ## asked again, in seconds since the epoch. Not secret.
+  lock & ".not-before"
+
+proc readNotBefore(lock: string, now: int64): int64 =
+  ## 0 when there is no such time, or it has passed, or it is further away than
+  ## this module ever writes (a clock was set back).
+  try:
+    let t = parseBiggestInt(readFile(notBeforePath(lock)).strip)
+    if t > now and t <= now + MaxRetryAfter:
+      return t
+  except CatchableError:
+    discard
+
+proc writeNotBefore(lock: string, t: int64) =
+  ## Best effort: without it the next command asks the issuer again.
+  try:
+    writeFile(notBeforePath(lock), $t)
+  except CatchableError:
+    discard
+
+proc keepOrRaise(
+    rec: CredentialRecord, now: int64, why: string
+): CredentialRecord {.raises: [CredentialError].} =
+  ## The kept pair's access token while it is valid, else "unreachable".
+  if rec.expiresAt > now:
+    return rec
+  raise credentialError(
+    ecUnreachable,
+    "unreachable",
+    "The identity provider cannot renew the credential now",
+    why & ". The stored credential was kept; renewal can be retried.",
+  )
+
 proc renewStored*(
     store: Store,
     env: Table[string, string],
@@ -98,10 +137,12 @@ proc renewStored*(
 ): CredentialRecord {.raises: [CredentialError].} =
   ## Returns the stored record after renewal: renewed by this process, or by
   ## another process that held the lock first, or unchanged if it is no
-  ## longer due. The steps are the module comment's.
+  ## longer due, or unchanged and still valid when the issuer cannot renew it
+  ## now. The steps are the module comment's.
+  let path = lockPath(store.tool, env, account)
   var lock: FileLock
   try:
-    lock = acquireExclusive(lockPath(store.tool, env, account))
+    lock = acquireExclusive(path)
   except LockError as e:
     raise credentialError(
       ecLocalEnvironment, "credential-lock-unavailable", "Credential lock unavailable",
@@ -126,17 +167,23 @@ proc renewStored*(
     if not dueForRenewal(rec, now(), margin):
       # Another process renewed it while this one waited for the lock.
       return rec
+    let notBefore = readNotBefore(path, now())
+    if notBefore > 0:
+      return keepOrRaise(
+        rec,
+        now(),
+        "It asked not to be asked again before " &
+          fromUnix(notBefore).utc.format("yyyy-MM-dd'T'HH:mm:ss'Z'"),
+      )
     let ua = store.tool.name & "/" & store.tool.version
     var doc: JsonNode
     try:
       doc = discover(rec.issuer, timeoutMs, ua)
+    except NotNowError as e:
+      writeNotBefore(path, now() + e.retryAfter)
+      return keepOrRaise(rec, now(), e.msg)
     except TransportError as e:
-      raise credentialError(
-        ecUnreachable,
-        "unreachable",
-        "The identity provider could not be reached",
-        e.msg & " The stored credential was kept; renewal can be retried.",
-      )
+      return keepOrRaise(rec, now(), e.msg)
     except ValueError as e:
       raise credentialError(
         ecUnintelligible,
@@ -147,6 +194,11 @@ proc renewStored*(
     var answer: RefreshResult
     try:
       answer = refresh(doc, rec.refreshToken, rec.clientId, timeoutMs, ua)
+    except NotNowError as e:
+      writeNotBefore(path, now() + e.retryAfter)
+      return keepOrRaise(rec, now(), e.msg)
+    except NotConnectedError as e:
+      return keepOrRaise(rec, now(), e.msg)
     except TransportError as e:
       raise clearAndSignIn(
         store,
@@ -226,6 +278,8 @@ proc replaceStored*(
   ## successor over the new one.
   withPairLocked(store, env, account) do():
     store.save(env, account, r)
+    # What an issuer asked for the old pair does not bind the new one.
+    discard tryRemoveFile(notBeforePath(lockPath(store.tool, env, account)))
 
 proc clearStored*(
     store: Store, env: Table[string, string], account: string

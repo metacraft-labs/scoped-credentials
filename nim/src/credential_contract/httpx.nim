@@ -4,10 +4,17 @@
 ## is raised here as `TransportError` and nowhere else, so a tool has exactly
 ## one place that maps it to "unreachable" (exit `8`).
 
-import std/[httpclient, net, strutils, uri, tables]
+import std/[httpclient, net, strutils, times, uri, tables]
 
 type
   TransportError* = object of CatchableError
+  NotConnectedError* = object of TransportError
+    ## No connection was made, so nothing was sent.
+
+  NotNowError* = object of TransportError
+    ## The host answered 429 (RFC 6585 §4) or 503 (RFC 9110 §15.6.4).
+    retryAfter*: int ## Seconds to wait before asking again.
+
   Reply* = object
     status*: int
     body*: string
@@ -81,6 +88,59 @@ proc postForm*(
     contentType = "application/x-www-form-urlencoded",
   )
 
+const
+  DefaultRetryAfter* = 5 ## Seconds, when a 429 or 503 names no time.
+  MaxRetryAfter* = 600
+    ## Seconds. A longer wait is cut to this, so that a mistaken header does
+    ## not keep a user out for days.
+
+proc retryAfterSeconds*(header: string, now: int64): int {.raises: [].} =
+  ## The wait a `Retry-After` header asks for (RFC 9110 §10.2.3: seconds, or an
+  ## HTTP date), between 1 and `MaxRetryAfter`.
+  let value = header.strip
+  var wait = int64(DefaultRetryAfter)
+  if value.len > 0 and value.allCharsInSet(Digits):
+    wait =
+      if value.len > 9:
+        MaxRetryAfter
+      else:
+        try:
+          parseBiggestInt(value)
+        except ValueError:
+          MaxRetryAfter
+  elif value.len > 0:
+    try:
+      wait = parse(value, "ddd, dd MMM yyyy HH:mm:ss 'GMT'", utc()).toTime.toUnix - now
+    except CatchableError:
+      discard
+  int(clamp(wait, 1, MaxRetryAfter))
+
+proc raiseIfNotNow*(r: Reply, url: string) {.raises: [NotNowError].} =
+  if r.status notin [429, 503]:
+    return
+  let e = newException(NotNowError, url & " answered HTTP " & $r.status)
+  e.retryAfter =
+    retryAfterSeconds(r.headers.getOrDefault("retry-after", ""), getTime().toUnix)
+  raise e
+
+proc requireConnection*(url: string) {.raises: [NotConnectedError].} =
+  ## Connects to the URL's host and closes the connection again. A request that
+  ## must not be sent twice is sent only after this, because a failure of the
+  ## request itself does not say whether it was sent.
+  try:
+    let u = parseUri(url)
+    let port =
+      if u.port.len > 0:
+        parseInt(u.port)
+      elif u.scheme.toLowerAscii == "https":
+        443
+      else:
+        80
+    dial(u.hostname, Port(port)).close()
+  except Exception as e:
+    # `Exception` for the same reason as in `request`.
+    raise newException(NotConnectedError, url & " could not be reached: " & e.msg)
+
 proc sameEndpoint*(a, b: string): bool =
   ## Whether two endpoint URLs name the same origin: scheme, host and port,
   ## case-folded, with a trailing slash and a default port normalised away.
@@ -102,8 +162,11 @@ proc sameEndpoint*(a, b: string): bool =
     if port.len == 0 or (scheme == "https" and port == "443") or
         (scheme == "http" and port == "80"):
       port = ""
-    scheme & "://" & p.hostname.toLowerAscii & (if port.len > 0: ":" & port
-    else: "")
+    # `parseUri` drops the brackets of an IPv6 address; without them the
+    # address's last group and a port would read alike.
+    let host = p.hostname.toLowerAscii
+    scheme & "://" & (if ':' in host: "[" & host & "]" else: host) &
+      (if port.len > 0: ":" & port else: "")
 
   let na = norm(a)
   na.len > 0 and na == norm(b)
