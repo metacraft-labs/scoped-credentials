@@ -133,7 +133,15 @@ proc requireBinding*(c: Credential, endpoint: string) {.raises: [CredentialError
   ## Refuses, before anything is sent, a credential bound to another endpoint
   ## than the one the command addresses.
   if sameEndpoint(c.boundEndpoint, endpoint):
-    return
+    if isSecure(endpoint):
+      return
+    raise credentialError(
+      ecLocalEnvironment,
+      "insecure-endpoint",
+      "Endpoint is not secure",
+      endpoint & " is refused: a credential is sent over https only, or over http to " &
+        "this machine. It was NOT sent.",
+    )
   raise credentialError(
     ecLocalEnvironment,
     "endpoint-mismatch",

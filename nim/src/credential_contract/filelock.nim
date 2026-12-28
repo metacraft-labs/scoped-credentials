@@ -68,11 +68,13 @@ else:
   const LOCK_EX = cint(2)
   const LOCK_UN = cint(8)
   proc flock(fd, op: cint): cint {.importc: "flock", header: "<sys/file.h>".}
+  var noFollow {.importc: "O_NOFOLLOW", header: "<fcntl.h>".}: cint
 
 proc acquireExclusive*(path: string): FileLock {.raises: [LockError].} =
   ## Blocks until this process holds the exclusive lock on `path`, creating
   ## the file (owner-only) and its directory if needed. The file holds no
-  ## data; only its lock matters.
+  ## data; only its lock matters. A symbolic link in its place is refused, so
+  ## nobody can have another file created or locked through it.
   try:
     createDir(path.parentDir)
   except CatchableError as e:
@@ -102,7 +104,8 @@ proc acquireExclusive*(path: string): FileLock {.raises: [LockError].} =
         newException(LockError, "cannot lock " & path & " (GetLastError " & $err & ")")
     result.handle = h
   else:
-    let fd = posix.open(cstring(path), O_RDWR or O_CREAT or O_CLOEXEC, Mode(0o600))
+    let fd =
+      posix.open(cstring(path), O_RDWR or O_CREAT or O_CLOEXEC or noFollow, Mode(0o600))
     if fd < 0:
       raise newException(LockError, "cannot open " & path & ": " & $strerror(errno))
     while true:
@@ -115,6 +118,27 @@ proc acquireExclusive*(path: string): FileLock {.raises: [LockError].} =
       raise newException(LockError, "cannot lock " & path & ": " & msg)
     result.fd = fd
   result.held = true
+
+proc writeOwnFile*(path, content: string): bool {.raises: [].} =
+  ## Replaces a small file beside a lock, owner-only and never through a symbolic
+  ## link. Whether it was written.
+  when defined(windows):
+    try:
+      writeFile(path, content)
+      true
+    except CatchableError:
+      false
+  else:
+    let fd = posix.open(
+      cstring(path),
+      O_WRONLY or O_CREAT or O_TRUNC or O_CLOEXEC or noFollow,
+      Mode(0o600),
+    )
+    if fd < 0:
+      return false
+    let written = posix.write(fd, cstring(content), content.len)
+    discard posix.close(fd)
+    written == content.len
 
 proc release*(l: var FileLock) {.raises: [].} =
   ## Releases the lock. Idempotent.

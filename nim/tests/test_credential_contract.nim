@@ -18,6 +18,7 @@ import
     net, json, options, os, osproc, posix, sequtils, streams, strtabs, strutils, tables,
     tempfiles, times, unittest,
   ]
+from std/httpclient import HttpGet
 import ../src/credential_contract
 import ../src/scoped_credentials/grammar as scGrammar
 import ../src/scoped_credentials/refusal as scRefusal
@@ -231,20 +232,20 @@ suite "a token file anyone but its owner can read is refused":
       "urn:metacraft:mcl:problem:credential-source-refused"
     discard chmod(cstring(tokenFile), Mode(0o604))
     check invoke(mclBin, @["probe"], env).code == 10
-    # A symbolic link to such a file is judged by the file it reaches.
-    discard chmod(cstring(tokenFile), Mode(0o644))
+    # A symbolic link is refused, whatever it names.
     let link = tokenFile & ".link"
     createSymlink(tokenFile, link)
     var linkEnv = env
     linkEnv["MCL_TOKEN_FILE"] = link
     check invoke(mclBin, @["probe"], linkEnv).code == 10
-    check probes().len == 0
-    # The same file, owner-only, is accepted in the same run, directly and
-    # through the link.
     discard chmod(cstring(tokenFile), Mode(0o600))
+    let linked = invoke(mclBin, @["probe"], linkEnv)
+    check linked.code == 10
+    check "symbolic link" in linked.stderr
+    check probes().len == 0
+    # The same file, owner-only and named itself, is accepted in the same run.
     check invoke(mclBin, @["probe"], env).code == 0
-    check invoke(mclBin, @["probe"], linkEnv).code == 0
-    check probes() == @["tok-perm", "tok-perm"]
+    check probes() == @["tok-perm"]
 
   test "a directory, a missing file and an empty file are refused, nothing sent":
     createDir(tokenFile)
@@ -434,12 +435,14 @@ suite "the four sources":
 # the stored pair and its refresh
 # ---------------------------------------------------------------------------
 
-proc storeRecord(access, refreshToken: string, expiresAt: int64, endpoint = "") =
+proc storeRecord(
+    access, refreshToken: string, expiresAt: int64, endpoint = "", issuer = ""
+) =
   let path = work / "home" / "config" / "mcl" / "credentials.json"
   createDir(path.parentDir)
   let rec = CredentialRecord(
     endpoint: (if endpoint.len > 0: endpoint else: api.base),
-    issuer: api.base,
+    issuer: (if issuer.len > 0: issuer else: api.base),
     clientId: "fixture-client",
     accessToken: access,
     refreshToken: refreshToken,
@@ -583,6 +586,24 @@ suite "a stored credential is renewed under an exclusive lock":
     )
     replaceStored(store, stateEnv, "default", CredentialRecord())
     check toSeq(walkFiles(locks / "*.not-before")).len == 0
+
+  test "an identity provider reached in clear over a network is refused, the pair kept":
+    storeRecord("at-0", "rt-0", now() - 10, issuer = "http://0.0.0.0:1")
+    let r = invoke(mclBin, @["probe", "--json"], storeEnv)
+    check r.code == 10
+    check parseJson(r.stdout)["error"]["type"].getStr ==
+      "urn:metacraft:mcl:problem:insecure-endpoint"
+    check storedRecord()["refresh_token"].getStr == "rt-0"
+
+  test "without an absolute state directory nothing is renewed, and no lock is made here":
+    storeRecord("at-0", "rt-0", now() - 10)
+    var env = storeEnv
+    env["XDG_STATE_HOME"] = "state"
+    env["HOME"] = ""
+    let r = invoke(mclBin, @["probe"], env)
+    check r.code == 10
+    check api.log.len == 0
+    check not dirExists("state")
 
   test "a token endpoint no connection is made to keeps the pair":
     storeRecord("at-old", "rt-0", now() - 10)
@@ -803,11 +824,91 @@ suite "units":
     check missingProblemMappings([problemNamespace & "unknown-route", "brand-new"]) ==
       @["brand-new"]
 
+  test "a credential travels over https, or over http to this machine only":
+    for url in [
+      "https://api.example.com", "HTTPS://api.example.com/v1", "http://127.0.0.1:8080",
+      "http://127.8.8.8", "http://localhost:1/x", "http://LOCALHOST",
+      "http://[::1]:8080",
+    ]:
+      check isSecure(url)
+    for url in [
+      "http://api.example.com", "HTTP://api.example.com", "http://192.0.2.1",
+      "http://10.0.0.1", "http://localhost.example.com", "http://127.0.0.1.example.com",
+      "http://127.0.0.1@example.com", "http://localhost:x@example.com", "http://127.1",
+      "http://2130706433", "http://0.0.0.0", "http://[::]", "http://[::ffff:127.0.0.1]",
+      "http://[2001:db8::1]", "ftp://127.0.0.1", "127.0.0.1:8080", "https://", "",
+    ]:
+      check not isSecure(url)
+    # Every way to send is held to it. The control is every test that reaches
+    # the fixture on 127.0.0.1. 0.0.0.0 is refused as any other spelling, and
+    # answers at once should the rule ever be lost.
+    expect InsecureEndpointError:
+      discard httpx.request("http://0.0.0.0:1/", HttpGet, 1000, "t", bearer = "b")
+    expect InsecureEndpointError:
+      discard postForm("http://0.0.0.0:1/", @[("a", "b")], 1000, "t")
+    expect InsecureEndpointError:
+      requireConnection("http://0.0.0.0:1/")
+
+  test "an environment token is not sent in clear over a network":
+    let env = {
+      "MCL_TOKEN": "tok",
+      "MCL_TOKEN_API": "http://0.0.0.0:1",
+      "FIXTURE_API": "http://0.0.0.0:1",
+    }.toTable
+    let r = invoke(mclBin, @["probe", "--json"], env)
+    check r.code == 10
+    check parseJson(r.stdout)["error"]["type"].getStr ==
+      "urn:metacraft:mcl:problem:insecure-endpoint"
+
+  test "a sign-in that fails repeats nothing the provider wrote":
+    let doc = discover(api.base, 5000, "t")
+    try:
+      discard requestGrant(doc, "client", "scope", 5000, "t")
+      check false
+    except ValueError as e:
+      check "HTTP 400" in e.msg
+      check "device-secret" notin e.msg
+    let grant = DeviceGrant(deviceCode: "device-secret", interval: 1)
+    let got = poll(
+      doc,
+      grant,
+      "client",
+      5000,
+      60,
+      "t",
+      proc(ms: int) {.closure, gcsafe, raises: [].} =
+        discard,
+    )
+    check got.outcome == doOtherError
+    check got.error == "HTTP 400"
+
+  test "a symbolic link in a lock's place is refused, and what it names is not made":
+    let dir = work / "locklink"
+    createDir(dir)
+    createSymlink(dir / "elsewhere", dir / "lock")
+    expect LockError:
+      discard acquireExclusive(dir / "lock")
+    check not writeOwnFile(dir / "lock", "1")
+    check not fileExists(dir / "elsewhere")
+    var lock = acquireExclusive(dir / "plain")
+    lock.release()
+    check writeOwnFile(dir / "own", "1")
+    check readFile(dir / "own") == "1"
+
   test "lock paths stay inside the state directory":
     let t = newTool("MCL", "mcl", "0")
     let env = {"XDG_STATE_HOME": "/state"}.toTable
     check lockPath(t, env, "default") == "/state/mcl/locks/credential-default.lock"
     check lockPath(t, env, "../x/y") == "/state/mcl/locks/credential-%2E%2E%2Fx%2Fy.lock"
+    check lockPath(t, {"HOME": "/h", "XDG_STATE_HOME": "rel"}.toTable, "p") ==
+      "/h/.local/state/mcl/locks/credential-p.lock"
+    for env in [
+      initTable[string, string](),
+      {"HOME": ""}.toTable,
+      {"HOME": "rel", "XDG_STATE_HOME": "rel"}.toTable,
+    ]:
+      expect LockError:
+        discard lockPath(t, env, "p")
 
   test "dueForRenewal needs an expiry, a refresh token and the margin":
     let r = CredentialRecord(refreshToken: "rt", expiresAt: 1000)

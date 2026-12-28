@@ -40,24 +40,34 @@ proc dueForRenewal*(r: CredentialRecord, now: int64, margin: int): bool =
   ## expires within `margin` seconds.
   r.expiresAt > 0 and r.refreshToken.len > 0 and r.expiresAt - now <= margin
 
-proc stateDir*(tool: Tool, env: Table[string, string]): string =
+proc stateDir*(tool: Tool, env: Table[string, string]): string {.raises: [LockError].} =
   ## The tool's per-user state directory: `$XDG_STATE_HOME/<name>` (default
   ## `~/.local/state/<name>`) on Linux and macOS, `%LOCALAPPDATA%\<name>` on
   ## Windows. It holds lock files and nothing secret.
+  ##
+  ## A relative path is no such directory
+  ## (https://specifications.freedesktop.org/basedir-spec/latest/): commands run
+  ## in two folders would then hold two different locks on one stored pair. With
+  ## no absolute one the tool refuses, and never uses the current folder.
   when defined(windows):
-    let base = env.getOrDefault("LOCALAPPDATA", "")
-    if base.len > 0:
-      base / tool.name
-    else:
-      env.getOrDefault("USERPROFILE", ".") / "AppData" / "Local" / tool.name
+    const (first, home, below) = ("LOCALAPPDATA", "USERPROFILE", "AppData" / "Local")
   else:
-    let xdg = env.getOrDefault("XDG_STATE_HOME", "")
-    if xdg.len > 0:
-      xdg / tool.name
-    else:
-      env.getOrDefault("HOME", ".") / ".local" / "state" / tool.name
+    const (first, home, below) = ("XDG_STATE_HOME", "HOME", ".local" / "state")
+  let own = env.getOrDefault(first, "")
+  if own.isAbsolute:
+    return own / tool.name
+  let base = env.getOrDefault(home, "")
+  if not base.isAbsolute:
+    raise newException(
+      LockError,
+      "neither " & first & " nor " & home & " names an absolute directory, so there " &
+        "is no place for the lock on the stored credential",
+    )
+  base / below / tool.name
 
-proc lockPath*(tool: Tool, env: Table[string, string], account: string): string =
+proc lockPath*(
+    tool: Tool, env: Table[string, string], account: string
+): string {.raises: [LockError].} =
   ## The lock file of one stored pair. The account (a profile name) is
   ## percent-encoded into a file name, so no profile name reaches outside
   ## the lock directory.
@@ -109,10 +119,15 @@ proc readNotBefore(lock: string, now: int64): int64 =
 
 proc writeNotBefore(lock: string, t: int64) =
   ## Best effort: without it the next command asks the issuer again.
-  try:
-    writeFile(notBeforePath(lock), $t)
-  except CatchableError:
-    discard
+  discard writeOwnFile(notBeforePath(lock), $t)
+
+proc insecure(e: ref InsecureEndpointError): ref CredentialError =
+  credentialError(
+    ecLocalEnvironment,
+    "insecure-endpoint",
+    "Endpoint is not secure",
+    "The identity provider's address " & e.msg & ". The stored credential was kept.",
+  )
 
 proc keepOrRaise(
     rec: CredentialRecord, now: int64, why: string
@@ -139,9 +154,10 @@ proc renewStored*(
   ## another process that held the lock first, or unchanged if it is no
   ## longer due, or unchanged and still valid when the issuer cannot renew it
   ## now. The steps are the module comment's.
-  let path = lockPath(store.tool, env, account)
+  var path: string
   var lock: FileLock
   try:
+    path = lockPath(store.tool, env, account)
     lock = acquireExclusive(path)
   except LockError as e:
     raise credentialError(
@@ -179,6 +195,8 @@ proc renewStored*(
     var doc: JsonNode
     try:
       doc = discover(rec.issuer, timeoutMs, ua)
+    except InsecureEndpointError as e:
+      raise insecure(e)
     except NotNowError as e:
       writeNotBefore(path, now() + e.retryAfter)
       return keepOrRaise(rec, now(), e.msg)
@@ -197,6 +215,8 @@ proc renewStored*(
     except NotNowError as e:
       writeNotBefore(path, now() + e.retryAfter)
       return keepOrRaise(rec, now(), e.msg)
+    except InsecureEndpointError as e:
+      raise insecure(e)
     except NotConnectedError as e:
       return keepOrRaise(rec, now(), e.msg)
     except TransportError as e:
@@ -253,18 +273,20 @@ proc withPairLocked(
     store: Store,
     env: Table[string, string],
     account: string,
-    body: proc() {.closure, raises: [StoreUnavailable].},
+    body: proc(path: string) {.closure, raises: [StoreUnavailable].},
 ) {.raises: [CredentialError].} =
+  var path: string
   var lock: FileLock
   try:
-    lock = acquireExclusive(lockPath(store.tool, env, account))
+    path = lockPath(store.tool, env, account)
+    lock = acquireExclusive(path)
   except LockError as e:
     raise credentialError(
       ecLocalEnvironment, "credential-lock-unavailable", "Credential lock unavailable",
       e.msg,
     )
   try:
-    body()
+    body(path)
   except StoreUnavailable as e:
     raise storeFailure(e)
   finally:
@@ -276,14 +298,14 @@ proc replaceStored*(
   ## Stores a new pair (a sign-in) under the same lock as a renewal, so a
   ## renewal that started before the sign-in cannot write the old pair's
   ## successor over the new one.
-  withPairLocked(store, env, account) do():
+  withPairLocked(store, env, account) do(path: string):
     store.save(env, account, r)
     # What an issuer asked for the old pair does not bind the new one.
-    discard tryRemoveFile(notBeforePath(lockPath(store.tool, env, account)))
+    discard tryRemoveFile(notBeforePath(path))
 
 proc clearStored*(
     store: Store, env: Table[string, string], account: string
 ) {.raises: [CredentialError].} =
   ## Removes the stored pair (a sign-out) under the same lock as a renewal.
-  withPairLocked(store, env, account) do():
+  withPairLocked(store, env, account) do(path: string):
     store.clear(env, account)

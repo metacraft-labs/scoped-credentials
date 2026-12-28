@@ -50,6 +50,23 @@ type
     status*: int ## The HTTP status the token endpoint answered.
     error*: string ## Its `error` member, or a description, on `roRefused`.
 
+proc namedError(body: string, status: int): string =
+  ## What a message says of an answer that is an error: its `error` member when
+  ## that is a code RFC 6749 §5.2 or RFC 8628 §3.5 defines, else the status. Any
+  ## other text is the issuer's own, and could repeat a token or a device code.
+  const known = [
+    "invalid_request", "invalid_client", "invalid_grant", "unauthorized_client",
+    "unsupported_grant_type", "invalid_scope", "authorization_pending", "slow_down",
+    "access_denied", "expired_token",
+  ]
+  try:
+    let doc = parseJson(body)
+    if doc.kind == JObject and doc{"error"}.getStr("") in known:
+      return doc{"error"}.getStr
+  except CatchableError:
+    discard
+  "HTTP " & $status
+
 proc discover*(
     issuer: string, timeoutMs: int, userAgent: string
 ): JsonNode {.raises: [TransportError, ValueError].} =
@@ -87,7 +104,7 @@ proc requestGrant*(
     postForm(ep, @[("client_id", clientId), ("scope", scope)], timeoutMs, userAgent)
   if r.status != 200:
     raise newException(
-      ValueError, "device authorization was refused: HTTP " & $r.status & " " & r.body
+      ValueError, "device authorization was refused: " & namedError(r.body, r.status)
     )
   var body: JsonNode
   try:
@@ -202,13 +219,7 @@ proc poll*(
         raise newException(ValueError, "the token response is not JSON")
       result.outcome = doSuccess
       return
-    var err = ""
-    try:
-      let body = parseJson(r.body)
-      if body.kind == JObject:
-        err = body{"error"}.getStr("")
-    except CatchableError:
-      discard
+    let err = namedError(r.body, r.status)
     case err
     of "authorization_pending":
       inc result.pending
@@ -225,11 +236,7 @@ proc poll*(
       return
     else:
       result.outcome = doOtherError
-      result.error =
-        if err.len > 0:
-          err
-        else:
-          "HTTP " & $r.status
+      result.error = err
       return
 
 proc refresh*(
@@ -272,23 +279,11 @@ proc refresh*(
     result.tokens = body
     return
   result.outcome = roRefused
-  # Only a code RFC 6749 §5.2 defines is repeated: any other text is the
-  # issuer's own, and could hold a part of the token it was sent.
-  let code =
-    if body.kind == JObject:
-      body{"error"}.getStr("")
-    else:
-      ""
   result.error =
-    if code in [
-      "invalid_request", "invalid_client", "invalid_grant", "unauthorized_client",
-      "unsupported_grant_type", "invalid_scope",
-    ]:
-      code
-    elif r.status == 200:
+    if r.status == 200:
       "the token response carried no access_token"
     else:
-      "HTTP " & $r.status
+      namedError(r.body, r.status)
 
 proc claimsOf*(jwt: string): JsonNode =
   ## The payload of a JWT, WITHOUT verifying it, for display only. A token

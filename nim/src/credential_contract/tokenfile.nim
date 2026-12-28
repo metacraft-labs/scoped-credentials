@@ -25,6 +25,8 @@ import ./[errors, exitcodes]
 when defined(posix):
   import std/posix
 
+  var noFollow {.importc: "O_NOFOLLOW", header: "<fcntl.h>".}: cint
+
 const MaxDocumentBytes* = 1 shl 20
   ## A credential document longer than this is refused unread.
 
@@ -100,18 +102,23 @@ proc parseTokenDocument*(
 proc readOwnerOnlyFile*(path, origin: string): string {.raises: [CredentialError].} =
   ## The contents of the token file `path`, refusing a file that anyone but
   ## its owner could read or write, a file this user does not own, anything
-  ## that is not a regular file, and a symbolic link to any of those.
+  ## that is not a regular file, and a symbolic link, whatever it names.
   ##
   ## The checks are made on the file DESCRIPTOR that is then read (`fstat`
   ## after `open`), not on the path, so the file cannot be swapped between
-  ## the check and the read. `open` follows a symbolic link, so a link is
-  ## judged by the file it reaches.
+  ## the check and the read.
   ##
   ## `O_NONBLOCK`: opening a FIFO for reading otherwise blocks until a writer
   ## appears, so a path naming one would hang the tool before `fstat` could
   ## refuse it. The flag has no effect on reading a regular file.
   when defined(posix):
-    let fd = posix.open(cstring(path), O_RDONLY or O_CLOEXEC or O_NOCTTY or O_NONBLOCK)
+    let fd = posix.open(
+      cstring(path), O_RDONLY or O_CLOEXEC or O_NOCTTY or O_NONBLOCK or noFollow
+    )
+    if fd < 0 and errno == ELOOP:
+      raise refused(
+        origin, path & " is a symbolic link; name the file itself, not a link to it"
+      )
     if fd < 0:
       raise
         refused(origin, "the file " & path & " cannot be opened: " & $strerror(errno))

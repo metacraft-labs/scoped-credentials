@@ -8,6 +8,10 @@ import std/[httpclient, net, strutils, times, uri, tables]
 
 type
   TransportError* = object of CatchableError
+  InsecureEndpointError* = object of TransportError
+    ## The URL would carry a credential in clear over a network. Nothing was
+    ## sent.
+
   NotConnectedError* = object of TransportError
     ## No connection was made, so nothing was sent.
 
@@ -19,6 +23,41 @@ type
     status*: int
     body*: string
     headers*: Table[string, string] ## Lower-cased names.
+
+func isLoopback(host: string): bool =
+  ## This machine: `localhost` (RFC 6761 §6.3), 127.0.0.0/8 or `::1`. Any other
+  ## spelling is not recognised, and so refused.
+  if host.toLowerAscii == "localhost":
+    return true
+  try:
+    let ip = parseIpAddress(host)
+    case ip.family
+    of IpAddressFamily.IPv4:
+      ip.address_v4[0] == 127
+    of IpAddressFamily.IPv6:
+      ip == IPv6_loopback()
+  except ValueError:
+    false
+
+proc isSecure*(url: string): bool =
+  ## Whether a credential may travel to `url`: over `https`, or over `http` to
+  ## this machine.
+  let u = parseUri(url)
+  case u.scheme.toLowerAscii
+  of "https":
+    u.hostname.len > 0
+  of "http":
+    isLoopback(u.hostname)
+  else:
+    false
+
+proc requireSecure(url: string) {.raises: [InsecureEndpointError].} =
+  if not isSecure(url):
+    raise newException(
+      InsecureEndpointError,
+      url & " is refused: a credential is sent over https only, or over http to " &
+        "this machine",
+    )
 
 proc collect(resp: Response): Reply =
   result.status = resp.code.int
@@ -40,6 +79,10 @@ proc request*(
   ## One request; nothing is retried. A redirect is NOT followed: the
   ## endpoint is a security boundary, and following a 30x to another host
   ## would carry the `Authorization` header to a host the caller never named.
+  ##
+  ## Every request is held to `isSecure`, those without a credential too: what
+  ## an identity provider answers in clear decides where credentials go next.
+  requireSecure(url)
   var hdrs = newHttpHeaders()
   if bearer.len > 0:
     hdrs["Authorization"] = "Bearer " & bearer
@@ -123,10 +166,13 @@ proc raiseIfNotNow*(r: Reply, url: string) {.raises: [NotNowError].} =
     retryAfterSeconds(r.headers.getOrDefault("retry-after", ""), getTime().toUnix)
   raise e
 
-proc requireConnection*(url: string) {.raises: [NotConnectedError].} =
+proc requireConnection*(
+    url: string
+) {.raises: [InsecureEndpointError, NotConnectedError].} =
   ## Connects to the URL's host and closes the connection again. A request that
   ## must not be sent twice is sent only after this, because a failure of the
   ## request itself does not say whether it was sent.
+  requireSecure(url)
   try:
     let u = parseUri(url)
     let port =

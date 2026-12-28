@@ -125,7 +125,17 @@ proc handle(st: ptr ApiState, client: Socket) =
       "200 OK",
       "application/json",
       """{"issuer":"""" & base & """","token_endpoint":"""" & tokenBase &
-        """/oauth/token","revocation_endpoint":"""" & base & """/oauth/revoke"}""",
+        """/oauth/token","revocation_endpoint":"""" & base &
+        """/oauth/revoke","device_authorization_endpoint":"""" & base &
+        """/oauth/device"}""",
+    )
+  elif meth == "POST" and (
+    path == "/oauth/device" or
+    (path == "/oauth/token" and "device_code" in formValue(body, "grant_type"))
+  ):
+    # A careless provider, which repeats what it was sent or keeps.
+    client.respond(
+      "400 Bad Request", "application/json", """{"error":"device-secret is unknown"}"""
     )
   elif meth == "POST" and path == "/oauth/token" and
       formValue(body, "grant_type") == "refresh_token":
