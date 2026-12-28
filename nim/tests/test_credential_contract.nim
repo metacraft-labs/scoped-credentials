@@ -882,6 +882,27 @@ suite "units":
     check got.outcome == doOtherError
     check got.error == "HTTP 400"
 
+  test "a redirect is not followed, and its target receives nothing":
+    let target = startFixtureApi(work / "target.log", "{}")
+    let port = target.base.rsplit(':', 1)[1]
+    let url = api.base & "/redirect/" & port
+    check httpx.request(url, HttpGet, 5000, "t", bearer = "tok").status == 307
+    check postForm(url, @[("refresh_token", "rt")], 5000, "t").status == 307
+    check target.log.len == 0
+    # Control: the target records what does reach it.
+    check httpx.request(target.base & "/v1/probe", HttpGet, 5000, "t", bearer = "x").status ==
+      200
+    check target.log == @["probe x"]
+    target.stop()
+
+  test "a device authorization answer that is not an object is refused":
+    let doc = %*{"device_authorization_endpoint": api.base & "/oauth/device-list"}
+    try:
+      discard requestGrant(doc, "client", "scope", 5000, "t")
+      check false
+    except ValueError as e:
+      check "not a JSON object" in e.msg
+
   test "a revocation that fails repeats nothing the provider wrote":
     let doc = discover(api.base, 5000, "t")
     check revoke(doc, "rt-secret", "refresh_token", "client", 5000, "t") ==

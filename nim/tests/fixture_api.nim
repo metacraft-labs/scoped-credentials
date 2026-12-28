@@ -106,6 +106,17 @@ proc handle(st: ptr ApiState, client: Socket) =
   if meth == "GET" and path == "/v1/probe":
     st.record("probe " & bearer)
     client.respond("200 OK", "application/json", """{"ok":true}""")
+  elif path.startsWith("/redirect/"):
+    # To the same machine's port the path names.
+    st.record("redirect " & bearer)
+    client.respond(
+      "307 Temporary Redirect",
+      "text/plain",
+      "",
+      "Location: http://127.0.0.1:" & path["/redirect/".len .. ^1] & "/v1/probe\r\n",
+    )
+  elif meth == "POST" and path == "/oauth/device-list":
+    client.respond("200 OK", "application/json", "[]")
   elif meth == "GET" and path == "/v1/forbidden":
     st.record("forbidden " & bearer)
     client.respond(

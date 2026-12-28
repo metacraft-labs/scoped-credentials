@@ -52,8 +52,9 @@ type
 
 proc namedError(body: string, status: int): string =
   ## What a message says of an answer that is an error: its `error` member when
-  ## that is a code RFC 6749 §5.2 or RFC 8628 §3.5 defines, else the status. Any
-  ## other text is the issuer's own, and could repeat a token or a device code.
+  ## that is a code RFC 6749 §5.2, RFC 7009 §2.2.1 or RFC 8628 §3.5 defines, else
+  ## the status. Any other text is the issuer's own, and could repeat a token or
+  ## a device code.
   const known = [
     "invalid_request", "invalid_client", "invalid_grant", "unauthorized_client",
     "unsupported_grant_type", "invalid_scope", "authorization_pending", "slow_down",
@@ -111,6 +112,9 @@ proc requestGrant*(
     body = parseJson(r.body)
   except CatchableError:
     raise newException(ValueError, "the device authorization response is not JSON")
+  if body.kind != JObject:
+    raise
+      newException(ValueError, "the device authorization response is not a JSON object")
   # RFC 8628 §3.2 names these; a response missing one is not a grant, and
   # proceeding on a partial one produces a poll loop with no device code.
   for f in ["device_code", "user_code", "verification_uri", "expires_in", "interval"]:

@@ -79,7 +79,8 @@ A tool names itself once, by an environment prefix and a command name
 (`newTool("MCL", "mcl", version)`), and gets:
 
 - the credential from four sources, highest first: `<PREFIX>_TOKEN_FILE` (a
-  file a broker maintains, readable by its owner only, holding the bare token
+  file a broker maintains, readable by its owner only; name the file itself,
+  not a link to it; it holds the bare token
   or `{"access_token", "expires_at", "endpoint"}`), `<PREFIX>_TOKEN`, the
   profile's `credential_process` (a command run with no shell that prints that
   JSON document), and the operating system's credential store. Both
