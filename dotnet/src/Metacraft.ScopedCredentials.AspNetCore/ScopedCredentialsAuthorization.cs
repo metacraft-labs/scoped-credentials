@@ -30,10 +30,11 @@
 // identifier) is answered 400 `invalid-request`, and a JSON body larger than
 // the requirement reads 413 `request-too-large` (the type the Metacraft API
 // gateway gives a body over its limit); a refusal of the coverage decision
-// itself is answered 500 `no-consumption-store` (the service has no store for
-// an entry's max_requests) or 503 `consumption-store-unavailable`. Any other
-// refused decision falls through to ASP.NET Core's own forbid, a 403: it is
-// never answered as an outage.
+// itself because the calls of an entry with max_requests cannot be counted
+// (no store is configured, or it does not answer) is answered 503
+// `credential-check-unavailable`; which of the two it was goes to the log, not
+// to the caller. Any other refused decision falls through to ASP.NET Core's
+// own forbid, a 403: it is never answered as an outage.
 
 using System;
 using System.Collections.Generic;
@@ -49,6 +50,7 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 
 namespace Metacraft.ScopedCredentials.AspNetCore;
@@ -274,11 +276,10 @@ public sealed class ScopedCredentialsAuthorizationResultHandler : IAuthorization
                     context.Response.Headers.WWWAuthenticate = response.WwwAuthenticate;
                     await ScopedCredentialsAuthenticationHandler.WriteProblemAsync(context, response.Status, string.Empty, string.Empty, response.Problem).ConfigureAwait(false);
                     return;
-                case { Kind: DecisionKind.Refused, Refusal.Reason: RefusalReason.NoConsumptionStore }:
-                    await ScopedCredentialsAuthenticationHandler.WriteProblemAsync(context, 500, typeBase + "no-consumption-store", "No consumption store").ConfigureAwait(false);
-                    return;
-                case { Kind: DecisionKind.Refused, Refusal.Reason: RefusalReason.ConsumptionStoreUnavailable }:
-                    await ScopedCredentialsAuthenticationHandler.WriteProblemAsync(context, 503, typeBase + "consumption-store-unavailable", "Consumption store unavailable").ConfigureAwait(false);
+                case { Kind: DecisionKind.Refused, Refusal: { Reason: RefusalReason.NoConsumptionStore or RefusalReason.ConsumptionStoreUnavailable } refusal }:
+                    context.RequestServices.GetService<ILoggerFactory>()?.CreateLogger<ScopedCredentialsAuthorizationResultHandler>()
+                        .LogError("credential check unavailable: {Reason}: {Detail}", refusal.Code, refusal.Detail);
+                    await ScopedCredentialsAuthenticationHandler.WriteProblemAsync(context, 503, typeBase + "credential-check-unavailable", "Credential check unavailable").ConfigureAwait(false);
                     return;
             }
         }

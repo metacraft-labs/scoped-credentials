@@ -306,4 +306,87 @@ public sealed class RefusalTests
         using var coarse = await Send(HttpMethod.Get, "/v1/git/status", Token("git:read"));
         Assert.AreEqual(HttpStatusCode.OK, coarse.StatusCode);
     }
+
+    private sealed class FailingStore : IConsumptionStore
+    {
+        public ConsumeResult TryConsume(string credentialId, string entryKey, long limit, long credentialExpiresAt, long now) =>
+            ConsumeResult.Unavailable;
+    }
+
+    private sealed class LogLines : ILoggerProvider, ILogger
+    {
+        public List<string> Lines { get; } = [];
+
+        public ILogger CreateLogger(string categoryName) => this;
+
+        public IDisposable? BeginScope<TState>(TState state)
+            where TState : notnull => null;
+
+        public bool IsEnabled(LogLevel logLevel) => logLevel >= LogLevel.Warning;
+
+        public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception, Func<TState, Exception?, string> formatter)
+        {
+            if (IsEnabled(logLevel))
+            {
+                lock (Lines)
+                {
+                    Lines.Add(formatter(state, exception));
+                }
+            }
+        }
+
+        public void Dispose()
+        {
+        }
+    }
+
+    [TestMethod]
+    [DataRow(false, "no_consumption_store")]
+    [DataRow(true, "consumption_store_unavailable")]
+    public async Task A_store_that_cannot_count_is_named_to_the_log_and_not_to_the_caller(bool configured, string reason)
+    {
+        using var storeless = TestSupport.SeededVerifier(new TestClock(T0 + 10), store: configured ? new FailingStore() : null);
+        using var log = new LogLines();
+        var builder = WebApplication.CreateSlimBuilder();
+        builder.Logging.ClearProviders().AddProvider(log);
+        builder.WebHost.UseKestrel(k => k.Listen(IPAddress.Loopback, 0));
+        builder.Services.AddAuthentication(ScopedCredentialsDefaults.AuthenticationScheme).AddScopedCredentials(o =>
+        {
+            o.Verifier = storeless;
+            o.ProblemTypeBase = ProblemBase;
+        });
+        builder.Services.AddScopedCredentialsAuthorization(_ => { });
+        await using var host = builder.Build();
+        host.UseAuthentication();
+        host.UseAuthorization();
+        host.MapGet("/v1/git/{org}/repos/{repo}", (string repo) => Results.Text("repo " + repo)).RequireScopedCredentials(RepoRead);
+        await host.StartAsync();
+        var address = host.Services.GetRequiredService<IServer>().Features.Get<IServerAddressesFeature>()!.Addresses.First();
+        using var http = new HttpClient { BaseAddress = new Uri(address) };
+
+        async Task<HttpResponseMessage> Get(string entries)
+        {
+            using var request = new HttpRequestMessage(HttpMethod.Get, "/v1/git/org_8f3/repos/col_1");
+            var claims = TestSupport.BaseClaims(T0, JsonNode.Parse(entries)!);
+            request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", TestSupport.CorpusToken(claims));
+            return await http.SendAsync(request);
+        }
+
+        using var refused = await Get("""[{"type":"https://metacraft-labs.com/authz/git","actions":["read"],"object_type":"repo","limits":{"max_requests":5}}]""");
+        Assert.AreEqual(HttpStatusCode.ServiceUnavailable, refused.StatusCode);
+        Assert.IsTrue(JsonNode.DeepEquals(
+            new JsonObject
+            {
+                ["type"] = ProblemBase + "credential-check-unavailable",
+                ["status"] = 503,
+                ["title"] = "Credential check unavailable",
+            },
+            await Problem(refused)));
+        Assert.IsEmpty(refused.Headers.WwwAuthenticate);
+        Assert.IsTrue(log.Lines.Any(l => l.Contains(reason, StringComparison.Ordinal)), "the log names the reason");
+
+        // Control: the same request under an entry that needs no store.
+        using var covered = await Get("""[{"type":"https://metacraft-labs.com/authz/git","actions":["read"],"object_type":"repo"}]""");
+        Assert.AreEqual(HttpStatusCode.OK, covered.StatusCode);
+    }
 }
