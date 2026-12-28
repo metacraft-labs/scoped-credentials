@@ -57,7 +57,7 @@ proc namedError(body: string, status: int): string =
   const known = [
     "invalid_request", "invalid_client", "invalid_grant", "unauthorized_client",
     "unsupported_grant_type", "invalid_scope", "authorization_pending", "slow_down",
-    "access_denied", "expired_token",
+    "access_denied", "expired_token", "unsupported_token_type",
   ]
   try:
     let doc = parseJson(body)
@@ -320,4 +320,11 @@ proc revoke*(
     timeoutMs,
     userAgent,
   )
-  (r.status == 200, r.status, r.body)
+  (
+    r.status == 200,
+    r.status,
+    if r.status == 200:
+      ""
+    else:
+      namedError(r.body, r.status),
+  )

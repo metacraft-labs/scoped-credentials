@@ -137,6 +137,16 @@ proc handle(st: ptr ApiState, client: Socket) =
     client.respond(
       "400 Bad Request", "application/json", """{"error":"device-secret is unknown"}"""
     )
+  elif meth == "POST" and path == "/oauth/revoke":
+    let token = formValue(body, "token")
+    client.respond(
+      "400 Bad Request",
+      "application/json",
+      if token == "at-odd":
+        """{"error":"unsupported_token_type"}"""
+      else:
+        """{"error":"""" & token & """ is unknown"}""",
+    )
   elif meth == "POST" and path == "/oauth/token" and
       formValue(body, "grant_type") == "refresh_token":
     let presented = formValue(body, "refresh_token")

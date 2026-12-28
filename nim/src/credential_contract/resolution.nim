@@ -14,7 +14,7 @@
 ## - Both environment sources set is refused (exit `10`): neither can be
 ##   preferred safely.
 ## - A token file must be readable by its owner only; a file readable by
-##   another user, or a symbolic link to one, is refused (exit `10`).
+##   another user, and every symbolic link, is refused (exit `10`).
 ## - The tool never writes a token file and never passes either variable to
 ##   a process it starts.
 ## - Every credential is BOUND to an endpoint and is never sent elsewhere:

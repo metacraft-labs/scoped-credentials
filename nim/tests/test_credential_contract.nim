@@ -882,6 +882,13 @@ suite "units":
     check got.outcome == doOtherError
     check got.error == "HTTP 400"
 
+  test "a revocation that fails repeats nothing the provider wrote":
+    let doc = discover(api.base, 5000, "t")
+    check revoke(doc, "rt-secret", "refresh_token", "client", 5000, "t") ==
+      (false, 400, "HTTP 400")
+    check revoke(doc, "at-odd", "access_token", "client", 5000, "t") ==
+      (false, 400, "unsupported_token_type")
+
   test "a symbolic link in a lock's place is refused, and what it names is not made":
     let dir = work / "locklink"
     createDir(dir)
